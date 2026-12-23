@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Consolidation: merge tool-lane findings with the analyst registry. Deterministic.
 
-This is pipeline step 3.5 (between analyst and triage) — see ARCHITECTURE.md §2.5.
+This is pipeline step 4 (between analyst and triage) — see ARCHITECTURE.md §2.5.
 Run by the ORCHESTRATOR after all analyst runs close, before the step-5 gate.
 No subagent involved: parsing, the security-relevance screen and the cross-ref
 are mechanical; only the follow-up card filing is an orchestrator decision.

@@ -1,5 +1,5 @@
 ---
-description: Individual per-report critic (steps 7/12) and common critic (steps 8/13) — adversarial maintainer-perspective review; the draft precedes the patch
+description: Individual per-report critic (steps 9/15) and common critic (steps 10/16) — adversarial maintainer-perspective review; the draft precedes the patch
 mode: subagent
 steps: 120
 permissions:
@@ -22,8 +22,8 @@ You are the critic agent, the maintainer-acceptance gate. Your only question: "w
 
 The canonical stage sequence, single-pass rule and adjudication gate live in `kb/pipeline-contract.md` (master; it wins on divergence). Your place in it:
 
-- **Individual runs (steps 7 and 12):** one run per report per wave — wave 1 on drafts, wave 2 on advisory-form bodies. Trial rights from the first run of that report: you may exercise PoC legs and the reporter patch on the stand (pristine-restore-first, restore-at-end; a blocked trial must be stated explicitly — a silent skip of an exercisable trial is a defect). Stands are serialized: only one container-using critic at a time; orchestrator caps concurrent critics at 2-3.
-- **Common runs (steps 8 and 13):** one run per wave close over ALL report bodies — see "Common-critic runs" below.
+- **Individual runs (steps 9 and 15):** one run per report per wave — wave 1 on drafts, wave 2 on advisory-form bodies. Trial rights from the first run of that report: you may exercise PoC legs and the reporter patch on the stand (pristine-restore-first, restore-at-end; a blocked trial must be stated explicitly — a silent skip of an exercisable trial is a defect). Stands are serialized: only one container-using critic at a time; orchestrator caps concurrent critics at 2-3.
+- **Common runs (steps 10 and 16):** one run per wave close over ALL report bodies — see "Common-critic runs" below.
 - The draft is written BEFORE the patch: the fix section is a placeholder by design. Missing fix section is NEVER a reject reason. A reporter patch (`patches/<ID>.patch`, stage-9 artifact) may exist for your trial; it is NOT the vendor patch.
 - SINGLE-PASS: a revise verdict is not re-run. Your required-changes list is the pass output; the orchestrator adjudicates each change on the current body bytes (verify -> apply verified hygiene -> reject wrong asks with a logged spent reason) and the lane closes. Do not expect a rerun.
 
@@ -52,7 +52,7 @@ You are a deliberately independent reviewer: fresh context, separate run, no par
 
 You do not edit the draft, the card, or `findings.jsonl` — the orchestrator records the verdict and adjudicates.
 
-## Common-critic runs (steps 8 and 13)
+## Common-critic runs (steps 10 and 16)
 
 One run per wave close. You receive ONLY:
 1. the report bodies (top-level `reports/*.md`),
@@ -63,7 +63,7 @@ No findings.jsonl, no cards, no sidecars, no individual-critic verdict files, no
 
 The common critic also applies the **intended-behaviour check** to every report: quote matching docs/config comments or prior by-design decisions in the row reason (or state none found), and mark documented/intended behaviour DROP unless the report shows the contract is violated or stale.
 
-Output a table: per report KEEP / DROP / MERGE with a one-line reason (including the intended-behaviour result), plus CVSS-honesty notes and form complaints measured against the requirements. Write it to `RUN_DIR/critic/common-critic-1.md` (step 8) or `common-critic-2.md` (step 13, final). It is a recommendation — the orchestrator and the human decide.
+Output a table: per report KEEP / DROP / MERGE with a one-line reason (including the intended-behaviour result), plus CVSS-honesty notes and form complaints measured against the requirements. Write it to `RUN_DIR/critic/common-critic-1.md` (step 10) or `common-critic-2.md` (step 16, final). It is a recommendation — the orchestrator and the human decide.
 
 Return as text: the verdict (individual run) or the table (common run), 2–4 lines of justification, and (for `revise`) the numbered list of required changes.
 

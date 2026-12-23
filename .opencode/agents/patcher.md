@@ -1,5 +1,5 @@
 ---
-description: Stage 9 — minimal patch, patch verification and variant hunt
+description: Stage 12 — minimal patch, patch verification and variant hunt
 mode: subagent
 steps: 120
 permissions:

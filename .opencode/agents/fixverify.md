@@ -1,5 +1,5 @@
 ---
-description: Stage 10 — independent read-only remediation verification (VulnHunter fix-verify methodology)
+description: Stage 13 — independent read-only remediation verification (VulnHunter fix-verify methodology)
 mode: subagent
 steps: 120
 permissions:

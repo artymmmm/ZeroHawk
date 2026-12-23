@@ -1,5 +1,5 @@
 ---
-description: Stage 1 — selects high-value audit targets by reachability and significance
+description: Stage 2 — selects high-value audit targets by reachability and significance
 mode: subagent
 steps: 60
 permissions:

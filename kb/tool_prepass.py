@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tool lane: deterministic scanners/linters run by the ORCHESTRATOR, agent-free.
 
-This is pipeline step 0.5 (between intake and scout) — see ARCHITECTURE.md §2.4.
+This is pipeline step 1 (between intake and scout) — see ARCHITECTURE.md §2.4.
 No subagent decides whether tools run: the orchestrator executes this script
 directly, so tool coverage never depends on agent behavior.
 

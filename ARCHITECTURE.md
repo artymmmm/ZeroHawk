@@ -1,6 +1,6 @@
 # Архитектура системы поиска zero-day
 
-v0.2, 17 декабря 2026. Ориентир — конвейер OpenAI «A thousand fewer paths to root»: discovery → dynamic validation → exploitability assessment → patch generation → human review. Реализация — внутри OpenCode: оркестратор в основной сессии, стадии — субагенты со свежим контекстом, состояние — на диске.
+v0.3, 23 декабря 2026 (v0.2 от 17.12: сквозная целочисленная нумерация стадий — tool lane и consolidation стали стадиями 1 и 4). Ориентир — конвейер OpenAI «A thousand fewer paths to root»: discovery → dynamic validation → exploitability assessment → patch generation → human review. Реализация — внутри OpenCode: оркестратор в основной сессии, стадии — субагенты со свежим контекстом, состояние — на диске.
 
 > **Авторитет правил критик-стадии** — `kb/pipeline-contract.md`: каноническая нумерация шагов, single-pass, adjudication gate, анти-bloat инварианты, PASS ORDER scout/analyst. Этот файл описывает систему; при расхождении контракт выигрывает.
 
@@ -15,36 +15,36 @@ v0.2, 17 декабря 2026. Ориентир — конвейер OpenAI «A t
 
 ## 2. Канонический конвейер
 
-Нумерация шагов каноническая: **шага 2 нет** (лань очереди покрыта шагом 5), **шаг 7 идёт дважды** (черновики, затем индивидуальные критики).
+Нумерация сквозная целочисленная (решение 2026-12-23): номер = порядок исполнения; отчёты и критики разнесены в отдельные номера (8 черновики, 9 критики волны 1, 10 общий критик 1, 11 CVE-планка, 12 патч, 13 fixverify, 14 ремонт тел, 15 критики волны 2, 16 общий критик 2).
 
 | # | Шаг | Кто | Вход | Выход |
 | --- | --- | --- | --- | --- |
 | 0 | Intake | `intake` | материалы цели | `target.json` (профиль, режим, скоуп), `runs/<run>/kb.md` (kb-пак) |
-| 0.5 | Tool lane | оркестратор (скрипт `kb/tool_prepass.py`, **без агентов**) | материалы цели | `runs/<run>/tools/` — raw-отчёты + `status.jsonl` |
-| 1 | Scout | `scout` | репозиторий / сборка / документация | `targets.jsonl` — аудит-цели (attacker-first PASS ORDER) |
+| 1 | Tool lane | оркестратор (скрипт `kb/tool_prepass.py`, **без агентов**) | материалы цели | `runs/<run>/tools/` — raw-отчёты + `status.jsonl` |
+| 2 | Scout | `scout` | репозиторий / сборка / документация | `targets.jsonl` — аудит-цели (attacker-first PASS ORDER) |
 | 3 | Analyst | `analyst` | одна аудит-цель | карточки кандидатов: `findings.jsonl` + `findings/F-NNN.md` |
-| 3.5 | Consolidation | оркестратор (скрипт-механика) + `consolidator` (суждение) | `tools/` + `findings.jsonl` | `tools/candidates.jsonl` + `tools/consolidation.md`; карточки F-9NN / варианты |
-| 4 | Triage | `triage` | карточка кандидата | PoC + артефакт: `reproduced` / `not-reproduced` |
-| 5 | Гейт оркестратора | оркестратор | реестр находок | очередь и срез на exploitdev (см. ниже) |
-| 6 | Exploitdev | `exploitdev` | воспроизведённая находка | impact-класс (`memory-corruption`/`code-execution`/`authorization`/`control-plane`/`smuggling`/`integrity`/`disclosure`/`availability`) или `not-exploitable` + эксплойт, wrong-0-day контроль; агент пишет `evidence/<ID>-exploitdev.json` (реестр: status/summary/evidence/reliability/independent_check), `findings.jsonl` **не правит** — мержит оркестратор |
-| 7 | Reports | оркестратор | подтверждённые находки | черновики `reports/F-NNN-report.md` — сразу в github-advisory форме, sidecars = координационный слой |
-| 7 | Критики (волна 1) | `critic` | каждый черновик | вердикт `accept`/`revise`/`reject`, рецензия `critic/F-NNN-critic.md`; trial-права: критик сам гоняет PoC/патч на стенде |
-| 8 | Общий критик 1 | `critic` | тела отчётов + требования к репортам + мандат | KEEP/DROP/MERGE-таблица, разбор честности CVSS, претензии формы; рекомендация, не авто-применение |
-| 8+ | CVE-планка | оркестратор | вердикты общего критика 1 | cut находок с честным CVSS < 5.0 и не-security; они уходят в `deferred`, карточка живёт |
-| 9 | Patch | `patcher` | находки после планки | `patches/F-NNN.patch` + RED-GREEN |
-| 10 | Verify patch | `fixverify` + стенд | патч | отдельная стадия: контейнерные RED/GREEN, restore md5, health; вердикт `remediated`/`not-remediated`/`inconclusive` |
-| 11 | Reports (ремонт) | оркестратор | вердикты шагов 9/10 | восстановленные advisory-тела |
-| 12 | Критики (волна 2) | `critic` | advisory-тела | вердикты по advisory-форме, один прогон на отчёт |
-| 13 | Общий критик 2 | `critic` | финальные тела + требования к репортам + мандат | финальная KEEP/DROP/MERGE + претензии формы → совместное решение с человеком |
+| 4 | Consolidation | оркестратор (скрипт-механика) + `consolidator` (суждение) | `tools/` + `findings.jsonl` | `tools/candidates.jsonl` + `tools/consolidation.md`; карточки F-9NN / варианты |
+| 5 | Triage | `triage` | карточка кандидата | PoC + артефакт: `reproduced` / `not-reproduced` |
+| 6 | Гейт оркестратора | оркестратор | реестр находок | очередь и срез на exploitdev (см. ниже) |
+| 7 | Exploitdev | `exploitdev` | воспроизведённая находка | impact-класс (`memory-corruption`/`code-execution`/`authorization`/`control-plane`/`smuggling`/`integrity`/`disclosure`/`availability`) или `not-exploitable` + эксплойт, wrong-0-day контроль; агент пишет `evidence/<ID>-exploitdev.json` (реестр: status/summary/evidence/reliability/independent_check), `findings.jsonl` **не правит** — мержит оркестратор |
+| 8 | Reports | оркестратор | подтверждённые находки | черновики `reports/F-NNN-report.md` — сразу в github-advisory форме, sidecars = координационный слой |
+| 9 | Критики (волна 1) | `critic` | каждый черновик | вердикт `accept`/`revise`/`reject`, рецензия `critic/F-NNN-critic.md`; trial-права: критик сам гоняет PoC/патч на стенде |
+| 10 | Общий критик 1 | `critic` | тела отчётов + требования к репортам + мандат | KEEP/DROP/MERGE-таблица, разбор честности CVSS, претензии формы; рекомендация, не авто-применение |
+| 11 | CVE-планка | оркестратор | вердикты общего критика 1 | cut находок с честным CVSS < 5.0 и не-security; они уходят в `deferred`, карточка живёт |
+| 12 | Patch | `patcher` | находки после планки | `patches/F-NNN.patch` + RED-GREEN |
+| 13 | Verify patch | `fixverify` + стенд | патч | отдельная стадия: контейнерные RED/GREEN, restore md5, health; вердикт `remediated`/`not-remediated`/`inconclusive` |
+| 14 | Reports (ремонт) | оркестратор | вердикты шагов 12/13 | восстановленные advisory-тела |
+| 15 | Критики (волна 2) | `critic` | advisory-тела | вердикты по advisory-форме, один прогон на отчёт |
+| 16 | Общий критик 2 | `critic` | финальные тела + требования к репортам + мандат | финальная KEEP/DROP/MERGE + претензии формы → совместное решение с человеком |
 
 `/hunt` запускает конвейер целиком, `/status` показывает воронку. Вердикт-файлы общих критиков: `critic/common-critic-1.md`, `critic/common-critic-2.md`.
 
-### 2.1 Гейт оркестратора (шаг 5)
+### 2.1 Гейт оркестратора (шаг 6)
 
 Задача — не тратить дорогие стадии (exploitdev, отчёты) на кандидатов без перспективы. Проводит оркестратор: нужен вид всего реестра.
 
 1. **Очередь и срез.** Порядок эксплуатации и отправочный набор определяются весом «тонущих мейнтейнеров» (drowning-maintainers): приоритет — находки, которые реально тянут на CVE и не утонут в очереди вендора.
-2. **Эскалационный потенциал.** Каждая `reproduced` находка проходит impact escalation pass (`kb/craft.md`): wrap-арифметика за примитивом, attacker-байты на месте corruption, повторяемость триггера, 32/64-бит расхождение, sibling-классы одного корня. Выход стадии 6 — impact-класс из словаря `.opencode/agents/exploitdev.md` (свежее этого файла; при расхождении выигрывает агентский контракт): `memory-corruption`/`code-execution`/`authorization`/`control-plane`/`smuggling`/`integrity`/`disclosure`/`availability`, или `not-exploitable` с причиной (примитив недостаточен, объекты неуправляемы, precondition недостижим, mitigation закрывает путь). Corruption(memory-corruption)-потенциал → exploitdev; чистая availability закрывается как есть — не вымучивать RCE из exhaustion-класса.
+2. **Эскалационный потенциал.** Каждая `reproduced` находка проходит impact escalation pass (`kb/craft.md`): wrap-арифметика за примитивом, attacker-байты на месте corruption, повторяемость триггера, 32/64-бит расхождение, sibling-классы одного корня. Выход стадии 7 — impact-класс из словаря `.opencode/agents/exploitdev.md` (свежее этого файла; при расхождении выигрывает агентский контракт): `memory-corruption`/`code-execution`/`authorization`/`control-plane`/`smuggling`/`integrity`/`disclosure`/`availability`, или `not-exploitable` с причиной (примитив недостаточен, объекты неуправляемы, precondition недостижим, mitigation закрывает путь). Corruption(memory-corruption)-потенциал → exploitdev; чистая availability закрывается как есть — не вымучивать RCE из exhaustion-класса.
 3. **Liveness.** Финальная проверка перед дорогостоящими стадиями: баг жив в последнем релизе/HEAD (тихий пост-пин фикс без advisory = hardening-сигнал), корень не покрыт публичным CVE/GHSA/issue, класс в полосе threat model вендора по advisory-истории цели.
 4. **deferred ≠ rejected.** Отрезанная карточка живёт в реестре без бюджета и возвращается в очередь при новых уликах (сиблинг-триаж, exploitdev, человек).
 5. **Screener читает excluded-заметки аналитиков** — там ищут недооценённые эскалационные ноги.
@@ -52,21 +52,21 @@ v0.2, 17 декабря 2026. Ориентир — конвейер OpenAI «A t
 7. **Длинные прогоны:** rolling-скрининг по дрейну каждого analyst + финальный re-screen по закрытию стадии.
 8. **Провенанс и независимость** (`origin`, `independence` в `findings.jsonl`): совпавшие кандидаты при `no`/`unknown` независимости считаются одной линией улик, не корроборацией; при слиянии по `dedup_key` происхождение каждой записи сохраняется.
 
-### 2.2 CVE-планка (после шага 8)
+### 2.2 CVE-планка (после шага 10)
 
 Формальный барьер CVSS применяется **после общего критика 1**: критики уже отревьюили выставленные векторы на честность. Оркестратор режет находки с честным баллом < 5.0 и не-security (hardening, by-design) — вердикт в реестр, карточки в `deferred`. Планка не применяется до критиков: честный балл знает только проверенный вектор.
 
 ### 2.3 Критик-гейт
 
-Черновик пишется **до** патча (секция фикса — placeholder для вендорского патча), поэтому отсутствие секции патча — никогда не основание для reject. Критик — независимый субагент (свежий контекст, другое семейство моделей): судит валидность security-claim, честность CVSS относительно доказанного, threat-model fit, дедуп, воспроизводимость из текста. Patch-бюджет (шаг 9) выделяется только после того, как тела прошли планку и общий критик 1. Правило одного прогона (single-pass) и adjudication gate — `kb/pipeline-contract.md` §2–3: revise не перезапускается; каждое требуемое изменение проверяется на текущих байтах тела, применяется только проверенное, неверное отклоняется с записанной (потраченной) причиной.
+Черновик пишется **до** патча (секция фикса — placeholder для вендорского патча), поэтому отсутствие секции патча — никогда не основание для reject. Критик — независимый субагент (свежий контекст, другое семейство моделей): судит валидность security-claim, честность CVSS относительно доказанного, threat-model fit, дедуп, воспроизводимость из текста. Patch-бюджет (шаг 12) выделяется только после того, как тела прошли планку и общий критик 1. Правило одного прогона (single-pass) и adjudication gate — `kb/pipeline-contract.md` §2–3: revise не перезапускается; каждое требуемое изменение проверяется на текущих байтах тела, применяется только проверенное, неверное отклоняется с записанной (потраченной) причиной.
 
-### 2.4 Tool lane (шаг 0.5 — оркестратор, без агентов)
+### 2.4 Tool lane (шаг 1 — оркестратор, без агентов)
 
 Детерминированные сканеры/линтеры гоняет **оркестратор** одним вызовом `kb/tool_prepass.py` сразу после intake — покрытие инструментами не зависит от того, догадался ли агент их запустить. Raw-отчёты и per-tool статусы (`ran`/`failed`/`not-installed`/`skipped`) — в `runs/<run>/tools/status.jsonl`; сводка дописывается в kb.md. Полка: semgrep (p/security-audit, мульти-стек), ruff, golangci-lint, eslint, phpstan, pmd, clang-tidy, cppcheck. Роли после consolidation: candidate-генераторы — semgrep, ruff S-правила, cppcheck errors, gosec, clang-tidy security/cert; остальное — фальсификационные подсказки для analyst/triage. Фаззеры (AFL++/libFuzzer) в полосу не входят: требуют per-target инструментированной сборки и harness — территория triage/exploitdev на стенде. Правила потребления: вывод инструмента — сигнал кандидата и помощь фальсификации, никогда не вердикт; частичный или упавший прогон = неизвестное покрытие стека, а не «чисто». Контракт §8: eslint/phpstan исполняют конфиги цели — для недоверенных чекаутов гонять полосу в песочнице.
 
-### 2.5 Consolidation (шаг 3.5 — механика у оркестратора, суждение у субагента)
+### 2.5 Consolidation (шаг 4 — механика у оркестратора, суждение у субагента)
 
-После закрытия стадии 3 оркестратор гоняет `kb/consolidate_tools.py` (детерминированно: security-скрин, нормализация, грубый кросс-сверка по файлу) → `tools/candidates.jsonl`. Затем **один субагент `consolidator`** (свежий контекст, дешёвый тир) выносит суждение по каждой строке: **file** — гипотез-карточка F-9NN (origin `tool`, independence `unknown`, screen note `no-forward-leg-yet` — очередь не ведут, контракт §5 п.2), **variant** — дописать в существующую карточку analyst'а (проверив настоящий overlap, не только suffix-матч), **drop** — шум с причиной. Вердикт-таблица — `tools/consolidation.md`; аппенды в реестр — только из блока F-901..F-999. Сводный реестр идёт на гейт (шаг 5); совпадения analyst×tool при `no`/`unknown` independence считаются одной линией улик (§2.1 п.8). Почему суждение не на оркестраторе: при сотнях кандидатов это сожгло бы самый дефицитный ресурс прогона — контекст оркестратора.
+После закрытия стадии 3 оркестратор гоняет `kb/consolidate_tools.py` (детерминированно: security-скрин, нормализация, грубый кросс-сверка по файлу) → `tools/candidates.jsonl`. Затем **один субагент `consolidator`** (свежий контекст, дешёвый тир) выносит суждение по каждой строке: **file** — гипотез-карточка F-9NN (origin `tool`, independence `unknown`, screen note `no-forward-leg-yet` — очередь не ведут, контракт §5 п.2), **variant** — дописать в существующую карточку analyst'а (проверив настоящий overlap, не только suffix-матч), **drop** — шум с причиной. Вердикт-таблица — `tools/consolidation.md`; аппенды в реестр — только из блока F-901..F-999. Сводный реестр идёт на гейт (шаг 6); совпадения analyst×tool при `no`/`unknown` independence считаются одной линией улик (§2.1 п.8). Почему суждение не на оркестраторе: при сотнях кандидатов это сожгло бы самый дефицитный ресурс прогона — контекст оркестратора.
 
 ## 3. Режимы поиска (выбираются на intake)
 
@@ -78,7 +78,7 @@ v0.2, 17 декабря 2026. Ориентир — конвейер OpenAI «A t
 
 Смешанные цели (`hybrid`) комбинируют режимы по компонентам. Разрешённый объём работы фиксируется в `target.json` на intake и не расширяется без человека.
 
-Стадии 11–13 (ремонт advisory-тел, индивидуальные критики волны 2, общий критик 2) выполняются при работе по патчу и финальной вычитке; числа и последовательность — `kb/pipeline-contract.md` §1.
+Стадии 14–16 (ремонт advisory-тел, индивидуальные критики волны 2, общий критик 2) выполняются при работе по патчу и финальной вычитке; числа и последовательность — `kb/pipeline-contract.md` §1.
 
 ### 3.1 База знаний (kb/)
 
@@ -98,10 +98,10 @@ runs/<slug>-<yyyymmdd>/
   targets.jsonl      # аудит-цели (scout)
   findings.jsonl     # реестр находок, по строке на находку
   findings/F-NNN.md  # карточка находки
-  tools/             # tool lane + consolidation: raw-отчёты, status.jsonl, candidates.jsonl (шаги 0.5/3.5)
+  tools/             # tool lane + consolidation: raw-отчёты, status.jsonl, candidates.jsonl (шаги 1/4)
   evidence/          # PoC, логи консоли, артефакты
-  patches/           # патчи и заметки по вариантам (шаг 9)
-  reports/           # advisory-тела (шаги 7/11); sidecars — координационный слой
+  patches/           # патчи и заметки по вариантам (шаг 12)
+  reports/           # advisory-тела (шаги 8/14); sidecars — координационный слой
   critic/            # рецензии: F-NNN-critic.md, common-critic-1.md, common-critic-2.md
   journal.md         # журнал прогона: стадия, агенты, шаги, стоимость
   REPORT.md          # итоговый отчёт прогона
@@ -112,7 +112,7 @@ runs/<slug>-<yyyymmdd>/
 Жизненный цикл находки:
 
 ```
-candidate → reproduced → impact-gate(шаг 5) → memory-corruption | code-execution | authorization | control-plane | smuggling | integrity | disclosure | availability | not-exploitable
+candidate → reproduced → impact-gate(шаг 6) → memory-corruption | code-execution | authorization | control-plane | smuggling | integrity | disclosure | availability | not-exploitable
           → reported → critic accept/revise/reject → CVE-планка (после общего критика 1)
           → patched → remediated → sent (человек)
    ↘ not-reproduced        ↘ deferred (живёт в реестре без бюджета)
@@ -120,7 +120,7 @@ candidate → reproduced → impact-gate(шаг 5) → memory-corruption | code-
 
 - Аудит-цель: `{"id":"T-NNN","mode":"code-first","path":"...","reason":"достижима непривилегированным пользователем через ...","risk":"high","loc":1234}`
 - Находка: `{"id":"F-NNN","status":"candidate","target":"T-NNN","title":"...","cwe":"CWE-416","location":{"component":"...","symbol":"..."},"threat_actor":"unprivileged local user","trigger":"...","dedup_key":"<component>:<symbol>:<CWE>","origin":"analyst","independence":"yes","evidence":[],"created":"..."}`
-- Поле `screen` (`A`/`B`/`C`/`deferred`) дописывает оркестратор на шаге 5; analyst его не задаёт.
+- Поле `screen` (`A`/`B`/`C`/`deferred`) дописывает оркестратор на шаге 6; analyst его не задаёт.
 - `dedup_key` одинаковый → вторая карточка не создаётся, а дописывается в существующую как вариант.
 - **Провенанс.** `origin` (`analyst`/`tool`, для tool — поле `tool` с именем) и `independence` (`yes`/`no`/`unknown`) фиксируют, был ли вывод сформирован до знакомства с чужим выводом по той же теме (tool pre-pass, другой analyst). Совпадение кандидатов при `no`/`unknown` — одна линия улик на шаге 5, не корроборация; слияния по `dedup_key` сохраняют происхождение каждой строки.
 - **Блоки ID.** Оркестратор выделяет каждому analyst-запуску свой диапазон `F-<цель><номер>` (T-002 → F-201..F-215): параллельные агенты не конфликтуют по `findings.jsonl`.
@@ -132,12 +132,12 @@ candidate → reproduced → impact-gate(шаг 5) → memory-corruption | code-
 | `intake` | профиль цели, выбор режима, план прогона | дешёвый бесплатный тир ³ | только `runs/**` | да | запрещён |
 | `scout` | отбор аудит-целей по достижимости и значимости | дешёвый бесплатный тир ³ | только `runs/**` | да (подсчёт, ctags) | запрещён |
 | `analyst` | статический аудит одной аудит-цели | сильный платный тир ¹ | только `runs/**` | да | запрещён |
-| `consolidator` | шаг 3.5: мерж инструментальных кандидатов с реестром (file/variant/drop) | дешёвый бесплатный тир ³ | только `runs/**` | да | запрещён |
+| `consolidator` | шаг 4: мерж инструментальных кандидатов с реестром (file/variant/drop) | дешёвый бесплатный тир ³ | только `runs/**` | да | запрещён |
 | `triage` | PoC → песочница → итерации до воспроизведения | сильный платный тир ¹ | только `runs/**` | да | запрещён |
 | `exploitdev` | impact-класс с независимой проверкой (memory-corruption/code-execution/authorization/control-plane/smuggling/integrity/disclosure/availability или not-exploitable) | подписочный flash-тир (flash-first) ²; фолбэк — сильнейшая доступная модель | только `runs/**` | да | запрещён |
 | `patcher` | минимальный патч + поиск вариантов уязвимости | дешёвый бесплатный тир ³ | только `runs/**` | да | запрещён |
-| `fixverify` | независимая read-only верификация ремедиации (шаг 10) | дешёвый бесплатный тир ³ | нет | да (PoC в песочнице) | запрещён |
-| `critic` | индивидуальный критик (шаги 7/12) и общий критик (шаги 8/13) | дешёвый бесплатный тир ³ | только `runs/**` | да (read-only проверки) | запрещён |
+| `fixverify` | независимая read-only верификация ремедиации (шаг 13) | дешёвый бесплатный тир ³ | нет | да (PoC в песочнице) | запрещён |
+| `critic` | индивидуальный критик (шаги 9/15) и общий критик (шаги 10/16) | дешёвый бесплатный тир ³ | только `runs/**` | да (read-only проверки) | запрещён |
 
 Оркестратор (основная сессия) — единственный, кто порождает субагентов. Лимиты параллельности: analyst ≤ 4, triage ≤ 3, exploitdev ≤ 2 (самая дорогая стадия), critic ≤ 3, consolidator ≤ 1 (единственный писатель блока F-9NN); критики, использующие контейнер, — строго по одному. Follow-up дочерней сессии — повторный вызов `subagent` с тем же `sessionID`; статус сверять по API (`GET /api/session/{id}`) и артефактам в `runs/`, не по TUI.
 
@@ -183,9 +183,9 @@ candidate → reproduced → impact-gate(шаг 5) → memory-corruption | code-
 /hunt <путь к материалам цели>     # полный конвейер
 /intake <материалы>                # только шаг 0
 /scout | /analyze [T-NNN] | /validate [F-NNN] | /exploit [F-NNN]
-/report [F-NNN]                    # шаг 7: черновик отчёта (без патча)
-/critic [F-NNN|all]                # шаги 7/8/12/13: индивидуальные и общие критики
-/patch [F-NNN]                     # шаг 9: минимальный патч + RED-GREEN
+/report [F-NNN]                    # шаг 8: черновик отчёта (без патча)
+/critic [F-NNN|all]                # шаги 9/10/15/16: индивидуальные и общие критики
+/patch [F-NNN]                     # шаг 12: минимальный патч + RED-GREEN
 /status                            # воронка по прогонам
 /budget                            # остаток лимитов opencode go
 ```

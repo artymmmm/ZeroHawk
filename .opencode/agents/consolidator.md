@@ -1,5 +1,5 @@
 ---
-description: Stage 3.5 — consolidation: merge tool-lane candidates with the analyst registry (file / variant / drop per row)
+description: Stage 4 — consolidation: merge tool-lane candidates with the analyst registry (file / variant / drop per row)
 mode: subagent
 steps: 90
 permissions:

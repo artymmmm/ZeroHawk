@@ -1,5 +1,5 @@
 ---
-description: Stage 4 — dynamic validation: PoC in the sandbox, iterate until reproduced
+description: Stage 5 — dynamic validation: PoC in the sandbox, iterate until reproduced
 mode: subagent
 steps: 120
 permissions:
