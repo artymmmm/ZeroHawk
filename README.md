@@ -1,6 +1,6 @@
-# Agentic Zero-Day Hunting Pipeline
+# ZeroHawk
 
-An LLM-first, attacker-first vulnerability hunting pipeline: an [OpenCode](https://opencode.ai) orchestrator drives stage subagents over untrusted open-source targets — from target intake through static audit, sandbox reproduction, exploitability assessment, adversarial report criticism, patching and independent fix verification — with a human making every disclosure decision.
+An agentic, LLM-first, attacker-first zero-day hunting pipeline: an [OpenCode](https://opencode.ai) orchestrator drives stage subagents over untrusted open-source targets — from target intake through static audit, sandbox reproduction, exploitability assessment, adversarial report criticism, patching and independent fix verification — with a human making every disclosure decision.
 
 > **Cyber-safeguard disclaimer.** This pipeline performs dual-use cybersecurity work (vulnerability discovery and exploitation). Use it only against targets you are explicitly authorized to test — your own stands, agreed staging environments, or open-source code under coordinated disclosure. Nothing is ever sent to a vendor, CNA, or the public automatically; the human operator decides and acts.
 

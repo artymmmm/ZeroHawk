@@ -1,7 +1,7 @@
 # AGENTS.md — working rules for this repository
 
-Repository: LLM-first vulnerability hunting pipeline — an OpenCode orchestrator driving stage subagents over untrusted open-source targets.
-Design docs: `ARCHITECTURE.md` (Russian, v0.3). Authority chain on divergence: `kb/pipeline-contract.md` > `ARCHITECTURE.md` > agent cards (`.opencode/agents/*.md`).
+Repository: **ZeroHawk** — an LLM-first vulnerability hunting pipeline: an OpenCode orchestrator driving stage subagents over untrusted open-source targets.
+Design docs: `ARCHITECTURE.md` (v0.3). Authority chain on divergence: `kb/pipeline-contract.md` > `ARCHITECTURE.md` > agent cards (`.opencode/agents/*.md`).
 
 ## Layout
 
