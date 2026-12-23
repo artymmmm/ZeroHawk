@@ -6,6 +6,25 @@ Intake определяет профиль и копирует релевант�
 
 **Чек-лист — нижняя граница, не верхняя.** Обязательная планка гарантирует, что типовые классы не пропущены, — и только. Зона вне чек-листа — не «нерекомендованная», а нормальное место для находок: нестандартные классы, их комбинации, логические баги, неизвестные ранее техники. По опыту OpenAI, агенты находили принципиально новые способы эксплуатации, не входившие ни в один известный список; поиск, ограниченный чек-листом, такого не даст никогда. Отчётная дисциплина одна и та же: по пунктам чек-листа — «нашёл / исключил», по всему остальному — свободно, с тем же стандартом артефакта.
 
+## Version-pinned references (mandatory checklist item, every profile)
+
+Every behavior claim must be verified against documentation of the EXACT versions recorded for the target (`target.json` `version_pinned`, scout notes: language runtime, framework, key libraries) — not "latest" docs. Wrong-version docs make the claim an assumption: state it as such in the card, with what would confirm or refute it. Per-stack pointers (pin the version line):
+
+| Stack | Pin references to |
+| --- | --- |
+| C/C++ | cppreference per language standard; project docs/ABI pages for the pinned release |
+| Java | JDK API docs for the pinned line (default behavior differs across JDKs); framework docs for the pinned minor |
+| Python | docs.python.org/\<version\> (stdlib behavior changes between minors); PEP status for the pinned version |
+| PHP | php.net manual per version (semantics of `==`, arrays, scope changed across majors); framework docs pinned |
+| JS/Node | MDN per language version; Node API docs for the pinned release line |
+| Go | pkg.go.dev per module version; go.mod toolchain line |
+
+This section is part of the kb pack intake copies into `runs/<run>/kb.md`; analysts report per checklist item which doc version backed the claim.
+
+## Tool pre-pass (intake)
+
+Deterministic linters/type-checkers run ONCE at intake (`kb/tool_prepass.py` → `runs/<run>/tools/`: raw reports + per-tool `status.jsonl`). Consumption rules for every downstream stage: tool output is a candidate signal (scout queue boost) and a falsification aid (analyst, triage) — NEVER a verdict; a partial/failed/not-installed tool run means unknown coverage for that stack, not a clean file; statuses are recorded per tool, per run.
+
 ## C/C++: парсеры, кодеки, библиотеки форматов
 
 - Поверхность: attacker-controlled длины/смещения/счётчики из файла или протокола → memcpy/индексация/аллокации.
