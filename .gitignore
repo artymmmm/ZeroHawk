@@ -4,9 +4,10 @@
 # Run state lives in the nested local-only repo (runs/.git), never in the public pipeline repo
 /runs/
 
-# Cross-run operator journals: pre-disclosure vendor data, local-only
+# Cross-run operator journals and disclosure methodology: pre-disclosure vendor data, local-only
 /journal.md
 /disclosure-registry.md
+/vulnerability-disclosure.md
 
 # Per-target CVE-history packs (regenerable via kb/fetch-history.py)
 /kb/targets/
