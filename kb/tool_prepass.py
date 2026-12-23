@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Tool pre-pass: deterministic linters/type-checkers per stack, run ONCE at intake.
+"""Tool lane: deterministic scanners/linters run by the ORCHESTRATOR, agent-free.
+
+This is pipeline step 0.5 (between intake and scout) — see ARCHITECTURE.md §2.4.
+No subagent decides whether tools run: the orchestrator executes this script
+directly, so tool coverage never depends on agent behavior.
 
 Usage: python3 kb/tool_prepass.py <target-path> <run-dir>
 
@@ -15,15 +19,24 @@ Status semantics: "ran" = the tool executed and produced a parseable report
 "not-installed" / "skipped" = the stack marker exists but the tool or its
 prerequisite (e.g. compile_commands.json) is absent.
 
-Rules (kb/stack-profiles.md "Tool pre-pass", ARCHITECTURE.md §2.4):
+Roles after consolidation (kb/consolidate_tools.py): candidate-generators are
+semgrep (p/security-audit), ruff S-rules, cppcheck errors, golangci-lint
+gosec, clang-tidy security/cert checks; phpstan/eslint/pmd/non-S ruff are
+falsification aids for analyst/triage, not candidate sources.
+
+Rules (kb/stack-profiles.md "Tool lane", ARCHITECTURE.md §2.4):
 - tool output is a candidate signal and a falsification aid, NEVER a verdict;
 - a partial/failed/not-installed run means UNKNOWN coverage, not a clean file;
-- the pre-pass never blocks the pipeline: this script always exits 0.
+- the lane never blocks the pipeline: this script always exits 0.
+Fuzzers (AFL++/libFuzzer) are deliberately NOT in this lane: they need a
+per-target instrumented build and a harness — that is triage/exploitdev
+territory with the sandbox stand.
 Untrusted-checkout caution (contract §8): eslint executes the target's
 eslint.config.js and phpstan loads the target's .neon extensions — both run
 project-controlled code on the host. For untrusted checkouts prefer running
-the pre-pass inside the sandbox container; ruff and pmd (built-in ruleset)
-have data-only configs and are host-safe.
+the lane inside the sandbox container; ruff, pmd (built-in ruleset) and
+cppcheck have data-only configs and are host-safe. semgrep needs network
+once to fetch the ruleset (provisioning, not analysis).
 Tools missing on the host may be installed into the lab container instead —
 the status line records it either way.
 """
@@ -221,21 +234,24 @@ def prepass_java(target, run_dir, out):
         status_line(out, tool, stack, "failed", -1, TIMEOUT, cmd, "timeout")
 
 
-def prepass_c(target, run_dir, out):
-    if not any((target / m).exists() for m in ("CMakeLists.txt", "Makefile", "configure.ac", "configure")):
-        return
-    # a Makefile alone is not a C/C++ marker (Go/JS projects have them too): require actual C sources
+def _has_c_sources(target):
+    """True if the tree actually contains C/C++ sources (Makefile alone is not a marker)."""
     c_exts = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp"}
-    has_c, seen = False, 0
+    seen = 0
     for root, dirs, files in os.walk(target):
         dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "vendor")]
         if any(os.path.splitext(f)[1].lower() in c_exts for f in files):
-            has_c = True
-            break
+            return True
         seen += len(files)
         if seen > 50000:
             break
-    if not has_c:
+    return False
+
+
+def prepass_c(target, run_dir, out):
+    if not any((target / m).exists() for m in ("CMakeLists.txt", "Makefile", "configure.ac", "configure")):
+        return
+    if not _has_c_sources(target):
         return
     tool, stack = "clang-tidy", "c/c++"
     binary = which(tool)
@@ -274,7 +290,60 @@ def prepass_c(target, run_dir, out):
                 f"{len(files)} translation units")
 
 
-PREPASS = [prepass_python, prepass_js, prepass_php, prepass_java, prepass_c, prepass_go]
+def prepass_semgrep(target, run_dir, out):
+    # repo-wide security scanner: runs whenever ANY supported stack is present
+    markers = ("pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "package.json",
+               "composer.json", "go.mod", "pom.xml", "build.gradle", "build.gradle.kts")
+    if not any((target / m).exists() for m in markers) and not _has_c_sources(target):
+        return
+    tool, stack = "semgrep", "multi-stack"
+    binary = which(tool)
+    if not binary:
+        status_line(out, tool, stack, "not-installed", 0, 0, "",
+                    "install semgrep (pip install semgrep / brew install semgrep); "
+                    "p/security-audit ruleset is fetched on first run (network once, provisioning)")
+        return
+    report = run_dir / "tools" / "semgrep-report.json"
+    cmd = [binary, "scan", "--json", "--quiet", "--config", "p/security-audit", "."]
+    try:
+        proc, secs = run(cmd, target)
+        parsed = True
+        try:
+            findings = len(json.loads(proc.stdout or "{}").get("results", []))
+        except json.JSONDecodeError:
+            parsed, findings = False, -1
+        status_line(out, tool, stack, "ran" if parsed else "failed",
+                    findings, secs, cmd,
+                    f"rc={proc.returncode}; " + (proc.stderr or "")[-300:])
+    except subprocess.TimeoutExpired:
+        status_line(out, tool, stack, "failed", -1, TIMEOUT, cmd, "timeout")
+
+
+def prepass_cppcheck(target, run_dir, out):
+    if not _has_c_sources(target):
+        return
+    tool, stack = "cppcheck", "c/c++"
+    binary = which(tool)
+    if not binary:
+        status_line(out, tool, stack, "not-installed", 0, 0, "",
+                    "install cppcheck (brew install cppcheck) or run inside the build container")
+        return
+    report = run_dir / "tools" / "cppcheck-report.xml"
+    cmd = [binary, "-q", "--xml", "--enable=warning", "."]
+    try:
+        proc, secs = run(cmd, target)
+        report_text = proc.stderr or ""  # cppcheck --xml writes the report to stderr
+        report.write_text(report_text)
+        findings = report_text.count("<error ")
+        status_line(out, tool, stack, "ran" if "<results" in report_text else "failed",
+                    findings, secs, cmd,
+                    f"rc={proc.returncode}; " + (proc.stdout or "")[-200:])
+    except subprocess.TimeoutExpired:
+        status_line(out, tool, stack, "failed", -1, TIMEOUT, cmd, "timeout")
+
+
+PREPASS = [prepass_python, prepass_go, prepass_js, prepass_php, prepass_java,
+           prepass_semgrep, prepass_c, prepass_cppcheck]
 
 
 def main():

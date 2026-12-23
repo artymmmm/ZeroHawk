@@ -19,9 +19,11 @@ v0.2, 17 декабря 2026. Ориентир — конвейер OpenAI «A t
 
 | # | Шаг | Кто | Вход | Выход |
 | --- | --- | --- | --- | --- |
-| 0 | Intake | `intake` | материалы цели | `target.json` (профиль, режим, скоуп), `runs/<run>/kb.md` (kb-пак), `runs/<run>/tools/` (tool pre-pass: raw-отчёты + статусы) |
+| 0 | Intake | `intake` | материалы цели | `target.json` (профиль, режим, скоуп), `runs/<run>/kb.md` (kb-пак) |
+| 0.5 | Tool lane | оркестратор (скрипт `kb/tool_prepass.py`, **без агентов**) | материалы цели | `runs/<run>/tools/` — raw-отчёты + `status.jsonl` |
 | 1 | Scout | `scout` | репозиторий / сборка / документация | `targets.jsonl` — аудит-цели (attacker-first PASS ORDER) |
 | 3 | Analyst | `analyst` | одна аудит-цель | карточки кандидатов: `findings.jsonl` + `findings/F-NNN.md` |
+| 3.5 | Consolidation | оркестратор (скрипт `kb/consolidate_tools.py`) | `tools/` + `findings.jsonl` | `tools/candidates.jsonl`; гипотез-карточки F-9NN (no-forward-leg-yet) |
 | 4 | Triage | `triage` | карточка кандидата | PoC + артефакт: `reproduced` / `not-reproduced` |
 | 5 | Гейт оркестратора | оркестратор | реестр находок | очередь и срез на exploitdev (см. ниже) |
 | 6 | Exploitdev | `exploitdev` | воспроизведённая находка | impact-класс (`memory-corruption`/`code-execution`/`authorization`/`control-plane`/`smuggling`/`integrity`/`disclosure`/`availability`) или `not-exploitable` + эксплойт, wrong-0-day контроль; агент пишет `evidence/<ID>-exploitdev.json` (реестр: status/summary/evidence/reliability/independent_check), `findings.jsonl` **не правит** — мержит оркестратор |
@@ -58,9 +60,13 @@ v0.2, 17 декабря 2026. Ориентир — конвейер OpenAI «A t
 
 Черновик пишется **до** патча (секция фикса — placeholder для вендорского патча), поэтому отсутствие секции патча — никогда не основание для reject. Критик — независимый субагент (свежий контекст, другое семейство моделей): судит валидность security-claim, честность CVSS относительно доказанного, threat-model fit, дедуп, воспроизводимость из текста. Patch-бюджет (шаг 9) выделяется только после того, как тела прошли планку и общий критик 1. Правило одного прогона (single-pass) и adjudication gate — `kb/pipeline-contract.md` §2–3: revise не перезапускается; каждое требуемое изменение проверяется на текущих байтах тела, применяется только проверенное, неверное отклоняется с записанной (потраченной) причиной.
 
-### 2.4 Tool pre-pass (шаг 0)
+### 2.4 Tool lane (шаг 0.5 — оркестратор, без агентов)
 
-Детерминированные линтеры/тайп-чекеры стека — один прогон на intake (`kb/tool_prepass.py`): raw-отчёты и per-tool статусы (`ran`/`failed`/`not-installed`/`skipped`) в `runs/<run>/tools/status.jsonl`. Правила потребления: вывод инструмента — сигнал кандидата (буст целей у scout) и помощь фальсификации (analyst/triage), никогда не вердикт; частичный или упавший прогон = неизвестное покрытие стека, а не «чисто»: пустой список замечаний при `failed`/`partial` пустым списком не считается.
+Детерминированные сканеры/линтеры гоняет **оркестратор** одним вызовом `kb/tool_prepass.py` сразу после intake — покрытие инструментами не зависит от того, догадался ли агент их запустить. Raw-отчёты и per-tool статусы (`ran`/`failed`/`not-installed`/`skipped`) — в `runs/<run>/tools/status.jsonl`; сводка дописывается в kb.md. Полка: semgrep (p/security-audit, мульти-стек), ruff, golangci-lint, eslint, phpstan, pmd, clang-tidy, cppcheck. Роли после consolidation: candidate-генераторы — semgrep, ruff S-правила, cppcheck errors, gosec, clang-tidy security/cert; остальное — фальсификационные подсказки для analyst/triage. Фаззеры (AFL++/libFuzzer) в полосу не входят: требуют per-target инструментированной сборки и harness — территория triage/exploitdev на стенде. Правила потребления: вывод инструмента — сигнал кандидата и помощь фальсификации, никогда не вердикт; частичный или упавший прогон = неизвестное покрытие стека, а не «чисто». Контракт §8: eslint/phpstan исполняют конфиги цели — для недоверенных чекаутов гонять полосу в песочнице.
+
+### 2.5 Consolidation (шаг 3.5 — оркестратор, механика)
+
+После закрытия стадии 3 оркестратор гоняет `kb/consolidate_tools.py`: security-релевантные инструментальные находки нормализуются в `tools/candidates.jsonl` с кросс-сверкой против `findings.jsonl` (`new` / `overlap` по файлу). Дальше решение оркестратора: заслуживающие доверия `new`-строки становятся гипотез-карточками F-9NN (origin `tool`, independence `unknown`, screen note `no-forward-leg-yet` — очередь не ведут, контракт §5 п.2); `overlap`-строки дописываются в существующие карточки как варианты с origin. Сводный реестр идёт на гейт (шаг 5); совпадения analyst×tool при `no`/`unknown` independence считаются одной линией улик (§2.1 п.8).
 
 ## 3. Режимы поиска (выбираются на intake)
 
@@ -92,7 +98,7 @@ runs/<slug>-<yyyymmdd>/
   targets.jsonl      # аудит-цели (scout)
   findings.jsonl     # реестр находок, по строке на находку
   findings/F-NNN.md  # карточка находки
-  tools/             # tool pre-pass: raw-отчёты линтеров + status.jsonl (шаг 0)
+  tools/             # tool lane + consolidation: raw-отчёты, status.jsonl, candidates.jsonl (шаги 0.5/3.5)
   evidence/          # PoC, логи консоли, артефакты
   patches/           # патчи и заметки по вариантам (шаг 9)
   reports/           # advisory-тела (шаги 7/11); sidecars — координационный слой
