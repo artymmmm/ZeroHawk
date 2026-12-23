@@ -23,7 +23,7 @@ v0.2, 17 декабря 2026. Ориентир — конвейер OpenAI «A t
 | 0.5 | Tool lane | оркестратор (скрипт `kb/tool_prepass.py`, **без агентов**) | материалы цели | `runs/<run>/tools/` — raw-отчёты + `status.jsonl` |
 | 1 | Scout | `scout` | репозиторий / сборка / документация | `targets.jsonl` — аудит-цели (attacker-first PASS ORDER) |
 | 3 | Analyst | `analyst` | одна аудит-цель | карточки кандидатов: `findings.jsonl` + `findings/F-NNN.md` |
-| 3.5 | Consolidation | оркестратор (скрипт `kb/consolidate_tools.py`) | `tools/` + `findings.jsonl` | `tools/candidates.jsonl`; гипотез-карточки F-9NN (no-forward-leg-yet) |
+| 3.5 | Consolidation | оркестратор (скрипт-механика) + `consolidator` (суждение) | `tools/` + `findings.jsonl` | `tools/candidates.jsonl` + `tools/consolidation.md`; карточки F-9NN / варианты |
 | 4 | Triage | `triage` | карточка кандидата | PoC + артефакт: `reproduced` / `not-reproduced` |
 | 5 | Гейт оркестратора | оркестратор | реестр находок | очередь и срез на exploitdev (см. ниже) |
 | 6 | Exploitdev | `exploitdev` | воспроизведённая находка | impact-класс (`memory-corruption`/`code-execution`/`authorization`/`control-plane`/`smuggling`/`integrity`/`disclosure`/`availability`) или `not-exploitable` + эксплойт, wrong-0-day контроль; агент пишет `evidence/<ID>-exploitdev.json` (реестр: status/summary/evidence/reliability/independent_check), `findings.jsonl` **не правит** — мержит оркестратор |
@@ -64,9 +64,9 @@ v0.2, 17 декабря 2026. Ориентир — конвейер OpenAI «A t
 
 Детерминированные сканеры/линтеры гоняет **оркестратор** одним вызовом `kb/tool_prepass.py` сразу после intake — покрытие инструментами не зависит от того, догадался ли агент их запустить. Raw-отчёты и per-tool статусы (`ran`/`failed`/`not-installed`/`skipped`) — в `runs/<run>/tools/status.jsonl`; сводка дописывается в kb.md. Полка: semgrep (p/security-audit, мульти-стек), ruff, golangci-lint, eslint, phpstan, pmd, clang-tidy, cppcheck. Роли после consolidation: candidate-генераторы — semgrep, ruff S-правила, cppcheck errors, gosec, clang-tidy security/cert; остальное — фальсификационные подсказки для analyst/triage. Фаззеры (AFL++/libFuzzer) в полосу не входят: требуют per-target инструментированной сборки и harness — территория triage/exploitdev на стенде. Правила потребления: вывод инструмента — сигнал кандидата и помощь фальсификации, никогда не вердикт; частичный или упавший прогон = неизвестное покрытие стека, а не «чисто». Контракт §8: eslint/phpstan исполняют конфиги цели — для недоверенных чекаутов гонять полосу в песочнице.
 
-### 2.5 Consolidation (шаг 3.5 — оркестратор, механика)
+### 2.5 Consolidation (шаг 3.5 — механика у оркестратора, суждение у субагента)
 
-После закрытия стадии 3 оркестратор гоняет `kb/consolidate_tools.py`: security-релевантные инструментальные находки нормализуются в `tools/candidates.jsonl` с кросс-сверкой против `findings.jsonl` (`new` / `overlap` по файлу). Дальше решение оркестратора: заслуживающие доверия `new`-строки становятся гипотез-карточками F-9NN (origin `tool`, independence `unknown`, screen note `no-forward-leg-yet` — очередь не ведут, контракт §5 п.2); `overlap`-строки дописываются в существующие карточки как варианты с origin. Сводный реестр идёт на гейт (шаг 5); совпадения analyst×tool при `no`/`unknown` independence считаются одной линией улик (§2.1 п.8).
+После закрытия стадии 3 оркестратор гоняет `kb/consolidate_tools.py` (детерминированно: security-скрин, нормализация, грубый кросс-сверка по файлу) → `tools/candidates.jsonl`. Затем **один субагент `consolidator`** (свежий контекст, дешёвый тир) выносит суждение по каждой строке: **file** — гипотез-карточка F-9NN (origin `tool`, independence `unknown`, screen note `no-forward-leg-yet` — очередь не ведут, контракт §5 п.2), **variant** — дописать в существующую карточку analyst'а (проверив настоящий overlap, не только suffix-матч), **drop** — шум с причиной. Вердикт-таблица — `tools/consolidation.md`; аппенды в реестр — только из блока F-901..F-999. Сводный реестр идёт на гейт (шаг 5); совпадения analyst×tool при `no`/`unknown` independence считаются одной линией улик (§2.1 п.8). Почему суждение не на оркестраторе: при сотнях кандидатов это сожгло бы самый дефицитный ресурс прогона — контекст оркестратора.
 
 ## 3. Режимы поиска (выбираются на intake)
 
@@ -132,13 +132,14 @@ candidate → reproduced → impact-gate(шаг 5) → memory-corruption | code-
 | `intake` | профиль цели, выбор режима, план прогона | дешёвый бесплатный тир ³ | только `runs/**` | да | запрещён |
 | `scout` | отбор аудит-целей по достижимости и значимости | дешёвый бесплатный тир ³ | только `runs/**` | да (подсчёт, ctags) | запрещён |
 | `analyst` | статический аудит одной аудит-цели | сильный платный тир ¹ | только `runs/**` | да | запрещён |
+| `consolidator` | шаг 3.5: мерж инструментальных кандидатов с реестром (file/variant/drop) | дешёвый бесплатный тир ³ | только `runs/**` | да | запрещён |
 | `triage` | PoC → песочница → итерации до воспроизведения | сильный платный тир ¹ | только `runs/**` | да | запрещён |
 | `exploitdev` | impact-класс с независимой проверкой (memory-corruption/code-execution/authorization/control-plane/smuggling/integrity/disclosure/availability или not-exploitable) | подписочный flash-тир (flash-first) ²; фолбэк — сильнейшая доступная модель | только `runs/**` | да | запрещён |
 | `patcher` | минимальный патч + поиск вариантов уязвимости | дешёвый бесплатный тир ³ | только `runs/**` | да | запрещён |
 | `fixverify` | независимая read-only верификация ремедиации (шаг 10) | дешёвый бесплатный тир ³ | нет | да (PoC в песочнице) | запрещён |
 | `critic` | индивидуальный критик (шаги 7/12) и общий критик (шаги 8/13) | дешёвый бесплатный тир ³ | только `runs/**` | да (read-only проверки) | запрещён |
 
-Оркестратор (основная сессия) — единственный, кто порождает субагентов. Лимиты параллельности: analyst ≤ 4, triage ≤ 3, exploitdev ≤ 2 (самая дорогая стадия), critic ≤ 3; критики, использующие контейнер, — строго по одному. Follow-up дочерней сессии — повторный вызов `subagent` с тем же `sessionID`; статус сверять по API (`GET /api/session/{id}`) и артефактам в `runs/`, не по TUI.
+Оркестратор (основная сессия) — единственный, кто порождает субагентов. Лимиты параллельности: analyst ≤ 4, triage ≤ 3, exploitdev ≤ 2 (самая дорогая стадия), critic ≤ 3, consolidator ≤ 1 (единственный писатель блока F-9NN); критики, использующие контейнер, — строго по одному. Follow-up дочерней сессии — повторный вызов `subagent` с тем же `sessionID`; статус сверять по API (`GET /api/session/{id}`) и артефактам в `runs/`, не по TUI.
 
 ¹ Сильный тир — собственный платный ключ API (pay-as-you-go, норму подписки не тратит). Объёмные стадии планируются вне пиковых окон провайдера, если применимо.
 ² Основной потребитель нормы подписки. При исчерпании — не деградировать: сильнейшая доступная модель на своём ключе. Flash-first подтверждён: corruption-прогон на flash закрыл wrap→OOB write с байт-верификацией.

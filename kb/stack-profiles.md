@@ -23,7 +23,7 @@ This section is part of the kb pack intake copies into `runs/<run>/kb.md`; analy
 
 ## Tool lane (step 0.5, orchestrator, agent-free)
 
-Deterministic scanners/linters are run ONCE by the ORCHESTRATOR right after intake (`kb/tool_prepass.py` → `runs/<run>/tools/`: raw reports + per-tool `status.jsonl`) — tool coverage never depends on agent behavior. Consolidation (step 3.5, `kb/consolidate_tools.py`) screens security-relevant findings and merges them with the analyst registry. Consumption rules for every downstream stage: tool output is a candidate signal (scout queue boost, consolidation hypothesis cards) and a falsification aid (analyst, triage) — NEVER a verdict; a partial/failed/not-installed tool run means unknown coverage for that stack, not a clean file; statuses are recorded per tool, per run.
+Deterministic scanners/linters are run ONCE by the ORCHESTRATOR right after intake (`kb/tool_prepass.py` → `runs/<run>/tools/`: raw reports + per-tool `status.jsonl`) — tool coverage never depends on agent behavior. Consolidation (step 3.5: `kb/consolidate_tools.py` for the mechanical screen + the `consolidator` subagent for per-row judgment) merges security-relevant findings with the analyst registry. Consumption rules for every downstream stage: tool output is a candidate signal (scout queue boost, consolidation hypothesis cards) and a falsification aid (analyst, triage) — NEVER a verdict; a partial/failed/not-installed tool run means unknown coverage for that stack, not a clean file; statuses are recorded per tool, per run.
 
 ## C/C++: парсеры, кодеки, библиотеки форматов
 
