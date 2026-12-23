@@ -160,5 +160,5 @@ commit-ancestor), история уязвимостей тянется чере�
   - **JWT**: `jwt.Parse` без `ValidMethods` = alg confusion; `subtle.ConstantTimeCompare` отсутствует на сравнении токенов/OTP.
   - **Authz**: маршруты без auth-middleware при покрытых соседях (в Go нет аннотаций — смотреть блок регистрации роутера); admin-check на list, но не на sub-action; API-token путь пропускает 2FA-проверки веб-пути.
   - **Архивы**: tar/zip `Header.Name` без containment (zip-slip), extraction без лимитов размеров/счётчиков.
-- Инструменты: grep-преход + инвентарь `go.mod`/`go.sum` (аналог dependency tree — бинарник = поверхность); стенд — официальный docker-образ вендора на пин-тег; `go test` regression на пачтере; CGO/SQLite-драйвер должен совпадать с пин-сборкой (mattn vs modernc).
+- Инструменты: golangci-lint pre-pass at intake (signal, not verdict); grep-преход + инвентарь `go.mod`/`go.sum` (аналог dependency tree — бинарник = поверхность); стенд — официальный docker-образ вендора на пин-тег; `go test` regression на пачтере; CGO/SQLite-драйвер должен совпадать с пин-сборкой (mattn vs modernc).
 - Артефакт: constructed argv (лог/дебаг) + marker process для arg-injection; лог внутреннего listener'а для SSRF; пара запросов двух ролей для authz; object-state before/after для mass assignment; predicted token + принятый запрос для RNG.

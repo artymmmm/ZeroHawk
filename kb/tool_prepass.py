@@ -9,15 +9,27 @@ Output:
       {"tool","stack","status":"ran|failed|not-installed|skipped",
        "findings":N,"seconds":T,"cmd":"...","notes":"..."}
 
+Status semantics: "ran" = the tool executed and produced a parseable report
+(clean OR with findings — many linters exit non-zero when findings exist);
+"failed" = executed but no usable report (timeout, crash, unparseable output);
+"not-installed" / "skipped" = the stack marker exists but the tool or its
+prerequisite (e.g. compile_commands.json) is absent.
+
 Rules (kb/stack-profiles.md "Tool pre-pass", ARCHITECTURE.md §2.4):
 - tool output is a candidate signal and a falsification aid, NEVER a verdict;
 - a partial/failed/not-installed run means UNKNOWN coverage, not a clean file;
 - the pre-pass never blocks the pipeline: this script always exits 0.
+Untrusted-checkout caution (contract §8): eslint executes the target's
+eslint.config.js and phpstan loads the target's .neon extensions — both run
+project-controlled code on the host. For untrusted checkouts prefer running
+the pre-pass inside the sandbox container; ruff and pmd (built-in ruleset)
+have data-only configs and are host-safe.
 Tools missing on the host may be installed into the lab container instead —
 the status line records it either way.
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -66,14 +78,53 @@ def prepass_python(target, run_dir, out):
     try:
         proc, secs = run(cmd, target)
         report.write_text(proc.stdout or "[]")
+        parsed = True
         try:
             findings = len(json.loads(proc.stdout or "[]"))
         except json.JSONDecodeError:
-            findings = -1
-        status_line(out, tool, stack, "ran" if proc.returncode == 0 else "failed",
-                    findings, secs, cmd, (proc.stderr or "")[-300:])
+            parsed, findings = False, -1
+        status_line(out, tool, stack, "ran" if parsed else "failed",
+                    findings, secs, cmd,
+                    f"rc={proc.returncode} (1 = findings present); " + (proc.stderr or "")[-200:])
     except subprocess.TimeoutExpired:
         status_line(out, tool, stack, "failed", -1, TIMEOUT, cmd, "timeout")
+
+
+def prepass_go(target, run_dir, out):
+    if not (target / "go.mod").exists():
+        return
+    tool, stack = "golangci-lint", "go"
+    binary = which(tool)
+    if not binary:
+        status_line(out, tool, stack, "not-installed", 0, 0, "",
+                    "install golangci-lint or run inside the lab container")
+        return
+    report = run_dir / "tools" / "golangci-lint-report.json"
+    proc = secs = None
+    parsed = False
+    findings = -1
+    cmd = []
+    for flag in ("--out-format", "--output-format"):  # v1 / v2 CLI naming
+        cmd = [binary, "run", flag, "json", "./..."]
+        try:
+            proc, secs = run(cmd, target)
+        except subprocess.TimeoutExpired:
+            status_line(out, tool, stack, "failed", -1, TIMEOUT, cmd, "timeout")
+            return
+        try:
+            findings = len(json.loads(proc.stdout or "{}").get("Issues", []))
+            parsed = True
+            break
+        except json.JSONDecodeError:
+            continue
+    if not parsed:
+        rc = proc.returncode if proc else "?"
+        status_line(out, tool, stack, "failed", -1, secs or 0, cmd,
+                    f"no parseable JSON report (rc={rc}); " + ((proc.stderr or "") if proc else "")[-200:])
+        return
+    report.write_text(proc.stdout or "{}")
+    status_line(out, tool, stack, "ran", findings, secs, cmd,
+                f"rc={proc.returncode} (non-zero = findings present); " + (proc.stderr or "")[-200:])
 
 
 def prepass_js(target, run_dir, out):
@@ -95,8 +146,17 @@ def prepass_js(target, run_dir, out):
         except json.JSONDecodeError:
             pass
         report.write_text(proc.stdout or "[]")
-        status_line(out, tool, stack, "ran" if proc.returncode == 0 else "failed",
-                    findings, secs, cmd, (proc.stderr or "")[-300:])
+        parsed = True
+        try:
+            findings = sum(len(f.get("messages", [])) for f in json.loads(proc.stdout or "[]"))
+        except json.JSONDecodeError:
+            parsed, findings = False, -1
+        status_line(out, tool, stack, "ran" if parsed else "failed",
+                    findings, secs, cmd,
+                    f"rc={proc.returncode} (1 = errors found); "
+                    + ("caution: executes the target's eslint config on the host — "
+                       "for untrusted checkouts run inside the sandbox (contract §8); "
+                       + (proc.stderr or ""))[-500:])
     except subprocess.TimeoutExpired:
         status_line(out, tool, stack, "failed", -1, TIMEOUT, cmd, "timeout")
 
@@ -118,14 +178,18 @@ def prepass_php(target, run_dir, out):
     cmd += ["."]
     try:
         proc, secs = run(cmd, target)
-        findings = -1
+        report.write_text(proc.stdout or "{}")
+        parsed = True
         try:
             findings = json.loads(proc.stdout or "{}").get("totals", {}).get("file_errors", -1)
         except json.JSONDecodeError:
-            pass
-        report.write_text(proc.stdout or "{}")
-        status_line(out, tool, stack, "ran" if proc.returncode == 0 else "failed",
-                    findings, secs, cmd, (proc.stderr or "")[-300:])
+            parsed, findings = False, -1
+        status_line(out, tool, stack, "ran" if parsed else "failed",
+                    findings, secs, cmd,
+                    f"rc={proc.returncode} (1 = errors found); "
+                    + ("caution: loads the target's phpstan/.neon extensions on the host — "
+                       "for untrusted checkouts run inside the sandbox (contract §8); "
+                       + (proc.stderr or ""))[-500:])
     except subprocess.TimeoutExpired:
         status_line(out, tool, stack, "failed", -1, TIMEOUT, cmd, "timeout")
 
@@ -144,20 +208,34 @@ def prepass_java(target, run_dir, out):
            "-R", "category/java/errorprone.xml", "--no-progress", "--no-fail-on-violation"]
     try:
         proc, secs = run(cmd, target)
-        findings = -1
+        report.write_text(proc.stdout or "{}")
+        parsed = True
         try:
             findings = sum(len(f.get("violations", [])) for f in json.loads(proc.stdout or "{}").get("files", []))
         except json.JSONDecodeError:
-            pass
-        report.write_text(proc.stdout or "{}")
-        status_line(out, tool, stack, "ran" if proc.returncode == 0 else "failed",
-                    findings, secs, cmd, (proc.stderr or "")[-300:])
+            parsed, findings = False, -1
+        status_line(out, tool, stack, "ran" if parsed else "failed",
+                    findings, secs, cmd,
+                    f"rc={proc.returncode}; " + (proc.stderr or "")[-200:])
     except subprocess.TimeoutExpired:
         status_line(out, tool, stack, "failed", -1, TIMEOUT, cmd, "timeout")
 
 
 def prepass_c(target, run_dir, out):
     if not any((target / m).exists() for m in ("CMakeLists.txt", "Makefile", "configure.ac", "configure")):
+        return
+    # a Makefile alone is not a C/C++ marker (Go/JS projects have them too): require actual C sources
+    c_exts = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp"}
+    has_c, seen = False, 0
+    for root, dirs, files in os.walk(target):
+        dirs[:] = [d for d in dirs if d not in (".git", "node_modules", "vendor")]
+        if any(os.path.splitext(f)[1].lower() in c_exts for f in files):
+            has_c = True
+            break
+        seen += len(files)
+        if seen > 50000:
+            break
+    if not has_c:
         return
     tool, stack = "clang-tidy", "c/c++"
     binary = which(tool)
@@ -196,7 +274,7 @@ def prepass_c(target, run_dir, out):
                 f"{len(files)} translation units")
 
 
-PREPASS = [prepass_python, prepass_js, prepass_php, prepass_java, prepass_c]
+PREPASS = [prepass_python, prepass_js, prepass_php, prepass_java, prepass_c, prepass_go]
 
 
 def main():
