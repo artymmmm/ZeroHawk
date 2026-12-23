@@ -1,0 +1,34 @@
+# Vendored target repos (have their own .git; huge)
+/targets/
+
+# Run state lives in the nested local-only repo (runs/.git), never in the public pipeline repo
+/runs/
+
+# Cross-run operator journals: pre-disclosure vendor data, local-only
+/journal.md
+/disclosure-registry.md
+
+# Per-target CVE-history packs (regenerable via kb/fetch-history.py)
+/kb/targets/
+
+# macOS noise
+.DS_Store
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# opencode session/transcript DB (machine-local, not run state)
+*.db
+
+# API keys - machine-local, NEVER commit
+secrets/
+ds_key
+gc_key
+.opencode/opencode.jsonc
+
+# opencode API key file - machine-local, NEVER commit (was accidentally tracked)
+key
+
+# OSV bulk CVE cache (regenerable via kb/osv_bulk.py pull)
+kb/osv-cache/

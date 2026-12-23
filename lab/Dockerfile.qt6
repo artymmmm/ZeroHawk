@@ -1,0 +1,15 @@
+# Расширение cvehunt-toolbox для целей на Qt6 Core (например, GPSBabel):
+# CLI-only сборка требует qt6-base-dev (Core) + libqt6core5compat-dev (>= 6.4,
+# bookworm шипит 6.4.2). GUI никогда не собирается — gui/ стабается на этапе
+# configure внутри контейнера, поэтому Widgets не нужен.
+# Сборка (нужна сеть, ~3-5 мин, один раз):
+#   docker build -t cvehunt-toolbox-qt6 -f lab/Dockerfile.qt6 lab/
+FROM cvehunt-toolbox:latest
+
+# NB: dev-пакет в bookworm называется qt6-5compat-dev (не libqt6core5compat6-dev);
+# libusb — libusb-1.0-0-dev (не libusb-1.0-dev), нужен jeeps/gpslibusb.cc.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      qt6-base-dev qt6-5compat-dev libusb-1.0-0-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /work

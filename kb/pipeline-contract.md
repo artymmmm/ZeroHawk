@@ -1,0 +1,49 @@
+# Pipeline contract (PROJECT-GLOBAL master, 2026-12-17; run kb.md copies and agent contracts are mirrors — this file wins on divergence)
+
+## 1. Canonical stage sequence (user wording, authority for every run incl. future targets)
+
+0 intake -> 1 scout -> 3 analyst -> 4 triage -> 5 orchestrator gate (queue + send-set cut for exploitdev, escalation potential, drowning-maintainers weight; NO CVSS bar here) -> 6 exploitdev (stand trials, wrong-0-day control) -> 7 reports (drafts born in github-advisory form + scrub + verbatim fences + honest magnitudes; sidecars = coordination layer) -> 7 individual critics (wave 1: one per-report run with trial rights from the first run of that report) -> 8 common critic 1 (one desk over ALL wave-1 bodies + the report-requirements reference + the KEEP/DROP/MERGE mandate) -> 8+ CVE bar (orchestrator, right after step 8: cut findings with an honest CVSS < 5.0 and non-security issues per the critics' verdicts; they go to `deferred`, cards stay alive) -> 9 patch (minimal patch + RED-GREEN) -> 10 verify the patch (SEPARATE stage owned by `fixverify` + the stand: container RED/GREEN trials, pristine restore md5, health) -> 11 reports (repaired advisory bodies) -> 12 individual critics (wave 2 on the advisory-form bodies, one run per report) -> 13 common critic 2 (FINAL: one desk over the final bodies + report-requirements reference + mandate -> final table + form complaints -> adjudication gate -> `critic/common-critic-2.md` -> "look together and decide" with the human).
+
+No step 2 in the user's numbering: the claim/queue lane between scout and analyst is covered by step 5. Step "7" is intentional twice: drafts, then individual critic passes. Verdict files of the common critics: `critic/common-critic-1.md`, `critic/common-critic-2.md`.
+
+### 1.1 What the common critics receive (steps 8 and 13)
+
+They review the report set AS the vendor's maintainer, so besides the bodies they get the maintainer-side requirements:
+- the report bodies (top-level `reports/*.md`) — nothing else from the run's working files;
+- the REPORT REQUIREMENTS: the disclosure template fields (`kb/report-template.md`) and the target's reporting policy section from the run kb.md (SECURITY.md / vendor wiki: private route, required fields, PoC handling, response/patch timeline, credit, publication delay, CNA route, supported lines);
+- the orchestrator's mandate (KEEP/DROP/MERGE with the drowning-maintainers weight).
+
+Explicitly NOT provided: findings.jsonl, finding cards, sidecars/coordination notes, individual-critic verdict files, journal, queue-cut notes, orchestrator CVSS notes. Output is a recommendation table — never auto-applied.
+
+## 2. SINGLE-PASS RULE (authoritative)
+
+The critic stage is ONE pass total: one per-report critic run (trial rights from that report's first run, stand serialized, honest fallback line, silent skip = defect), then ONE common critic per wave close (step 8 after wave 1, step 13 at lane close). A revise verdict is NOT re-run: its required-changes list is adjudicated by the orchestrator on the current body bytes (verify each change -> apply verified hygiene with the justified wording -> reject wrong asks with the logged reason; reasons are spent in the verdict file so they cannot be re-raised), and the lane closes. The adjudication gate stays; the loop generator goes. Common-critic output is the joint-decision input for the human — never auto-applied, never re-run.
+
+## 3. Adjudication gate (applies to every verdict incl. common-critic outputs)
+
+- Verify each required change on current bytes (stand facts, anchors, arithmetic) BEFORE touching the draft.
+- Apply verified only, with the wording the check justifies; reject wrong/mis-aimed asks, log reason in the verdict file + journal; spent reasons cannot be re-raised (loop bound, not loop generator: lane size = genuinely-new body defects per pass, 1-2).
+- Precedents (spent, do not re-raise within a run): each run records its rejected asks and settled magnitudes in its verdict files; the rule itself is contract-level — round_up = ceil-to-tenth; PR:L on S:U weighs 0.62 (0.68 is S:C-only); 1.08 is S:C-only, never applied to an S:U vector; magnitude must equal the `kb/cvss_calc.py` output for the body's vector (verify with `--verify`; bodies state vector + computed base, no hand-math breakdowns — 2026-12-18 user decision, template v2.1; the tool accepts both CVSS 3.1 and CVSS 4.0 vectors — v4 when the vendor scores v4, PR convention from the run kb.md).
+- Verdicts never auto-accepted: accept-0 only after a recheck (form + content + arithmetic + cleanliness) of the body that currently exists; reject carries the revival condition.
+- Missing fix section is never a reject reason (draft written before the vendor patch).
+
+## 4. Anti-bloat invariants (why the first run felt endless; blocked for all future runs)
+
+1. The advisory is BORN in github-advisory form (step 7). Never restructure bodies between critic rounds (sidecars are coordination-only; verdict anchors never shift).
+2. CVSS magnitude is contract BEFORE pass-1: round_up ceil-to-tenth; PR:L S:U 0.62 (0.68 is S:C-only); 1.08 S:C-only; magnitude must equal the body vector; findings.jsonl cvss31 (or cvss4 for v4-scored targets) is the settled value a desk applies, never re-derives. Both 3.1 and 4.0 vectors are computed by `kb/cvss_calc.py` (4.0 auto-detected by prefix).
+3. Fence verbatim: rebuild every ```diff fence from patches/F-*.patch (string slice; fence-safe fp split, no whole-file space collapse ever). Rebuild is the LAST body mutation of a wave; later body edits are fence-protected prose-only.
+4. Common critics at wave close: common critic 1 at wave-1 individual-lane close, common critic 2 at lane close, one run each.
+5. 429/quota: retry once, same critic, same body, same pass (never a new wave); dead desk without a verdict file is NOT a pass (retry), never counted accept/revise; serialize container trials (one container user), honest fallback line; concurrency cap 2-3.
+
+## 5. Scout/analyst PASS ORDER (attacker-first rule)
+
+1. FIRST: enumerate attacker-accessible entry surfaces (authenticators + API routes, legacy AJAX action params, plugin token endpoints, admin write verbs, upload/network entries, public forms) and reason FORWARD from each entry request shape to the security decision with no binding predicate (owner/course/state/token-scope/resource-type binding); the queue leads with forward-proven reachability.
+2. SECOND: sink/class scan as catch-all; its candidates re-enter as forward legs before they become cards (a class-sink hit with no forward leg from an attacker entry = hypothesis card labelled "no-forward-leg-yet", never counted proven, never leading the queue). Falsify-at-card: the disproof control named per leg so the stand trial falsifies the leg before a report claim.
+
+## 6. Run kb mirrors
+
+Each target run kb.md carries a COPY of sections 1-5 for that run. Master = this file. On divergence this file wins; the run copy notes the mirror status.
+
+## 7. Agent language (user decision 2026-12-18)
+
+Subagent prompts (scout/analyst/triage/exploitdev/critic/fixverify/patcher) are written in ENGLISH. Run artifacts they produce (cards, evidence, reports, verdict files) are English too.
