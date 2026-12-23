@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Пер-таргет пакет знаний: история CVE из NVD (+ OSV для пакетных экосистем).
+"""Per-target knowledge pack: CVE history from NVD (+ OSV for package ecosystems).
 
-Использование:
-  kb/fetch-history.py <имя продукта для NVD keyword> [--from YYYY-MM-DD] [--osv <ecosystem> <package>] > kb/targets/<slug>.md
+Usage:
+  kb/fetch-history.py <product name for the NVD keyword> [--from YYYY-MM-DD] [--osv <ecosystem> <package>] > kb/targets/<slug>.md
 
---from включает оконный режим: NVD отдаёт pubStartDate..pubEndDate только
-чанками <=120 дней, поэтому запросы идут по окнам и результаты склеиваются
-(дедуп по CVE id, сортировка по дате публикации — новые сверху). Нужен, когда
-keyword-выдача упирается в кап 200 и свежие годы выпадают.
+--from enables windowed mode: NVD returns pubStartDate..pubEndDate only in
+chunks <=120 days, so queries go window by window and the results are merged
+(dedup by CVE id, sorted by publication date — newest first). Needed when the
+keyword output hits the 200 cap and recent years drop out.
 
-Выход — markdown: таблица CVE (id, CWE, год, краткое описание, версии) + блок
-«на что смотреть» (какие классы уже находили — там же класс ищем в соседних местах).
+Output is markdown: a CVE table (id, CWE, year, short description, versions) + a
+"what to look at" block (which classes were found before — look for the same class
+in neighboring places).
 
-Без ключей пишет только NVD-секцию. NVD без ключа ограничен по rps — при 429
-ждёт и повторяет (до 3 раз).
+Without keys, writes the NVD section only. Unauthenticated NVD is rate-limited —
+on 429 it waits and retries (up to 3 times).
 """
 import json
 import ssl
@@ -24,13 +25,13 @@ import urllib.request
 NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch={}&resultsPerPage=200&noRejected"
 
 def _urlopen(url: str, timeout: int = 30):
-    """Открыть URL; на macOS framework-Python без корневых сертификатов —
-    фолбэк на непроверенный SSL-контекст с предупреждением в stderr."""
+    """Open a URL; on macOS framework-Python without root certificates, fall
+    back to an unverified SSL context with a warning on stderr."""
     try:
         return urllib.request.urlopen(url, timeout=timeout)
     except urllib.error.URLError as e:
         if isinstance(getattr(e, "reason", None), ssl.SSLCertVerificationError):
-            print("<!-- SSL: сертификат не проверен (нет корневых CA) -->", file=sys.stderr)
+            print("<!-- SSL: certificate not verified (no root CAs) -->", file=sys.stderr)
             ctx = ssl._create_unverified_context()
             return urllib.request.urlopen(url, timeout=timeout, context=ctx)
         raise
@@ -70,7 +71,7 @@ def nvd_fetch_windowed(keyword: str, start_iso: str) -> list:
         for v in _fetch_url(url):
             seen[v["cve"]["id"]] = v
         cur = end + timedelta(days=1)
-        time.sleep(1)  # NVD без ключа: ~5 req/30s
+        time.sleep(1)  # unauthenticated NVD: ~5 req/30s
     return sorted(seen.values(), key=lambda v: v["cve"].get("published", ""), reverse=True)
 
 
@@ -104,25 +105,25 @@ def main() -> None:
     from_arg = sys.argv[sys.argv.index("--from") + 1] if "--from" in sys.argv else None
     items = nvd_fetch_windowed(keyword, from_arg) if from_arg else nvd_fetch(keyword)
     rows = [cve_row(v) for v in items]
-    print(f"# История CVE: {keyword}\n")
-    src = f"окно pubStartDate с {from_arg}" if from_arg else "keyword search"
-    print(f"Источник: NVD {src}, {len(rows)} записей. Актуальность: дата генерации файла.\n")
+    print(f"# CVE history: {keyword}\n")
+    src = f"pubStartDate window from {from_arg}" if from_arg else "keyword search"
+    print(f"Source: NVD {src}, {len(rows)} records. Freshness: file generation date.\n")
     if not rows:
-        print("Записей нет — либо имя не совпадает с CPE, либо история пуста (молодой продукт).")
-        print("Попробуй синонимы имени, CPE-имя вендора (см. поле criteria в NVD) или имя организации.\n")
+        print("No records — either the name does not match the CPE or the history is empty (young product).")
+        print("Try name synonyms, the vendor's CPE name (see the criteria field in NVD), or the organization name.\n")
         return
-    print("| CVE | CWE | Год | Описание | Ссылки |")
+    print("| CVE | CWE | Year | Description | References |")
     print("| --- | --- | --- | --- | --- |")
     for r in rows:
         refs = " ".join(f"[{i+1}]({u})" for i, u in enumerate(r["refs"]))
         print(f"| {r['id']} | {r['cwe']} | {r['published']} | {r['desc']} | {refs} |")
     classes = sorted({r["cwe"] for r in rows if r["cwe"] != "-"})
-    print("\n## На что смотреть\n")
-    print("Исторические классы:", ", ".join(classes) + ".")
-    print("Правило: перечисленные CVE считать запатченными в pinned-версии (проверить кодом), "
-          "но те же классы искать в соседних функциях того же слоя — кластеры однотипных багов "
-          "типичны (см. формула craft.md). Плюс классы, которые история не покрывает: "
-          "см. чек-лист профиля стека в stack-profiles.md.\n")
+    print("\n## What to look at\n")
+    print("Historical classes:", ", ".join(classes) + ".")
+    print("Rule: treat the listed CVEs as patched in the pinned version (verify in code), "
+          "but look for the same classes in neighboring functions of the same layer — clusters "
+          "of similar bugs are typical (see the craft.md formula). Plus classes the history "
+          "does not cover: see the stack profile checklist in stack-profiles.md.\n")
 
 
 if __name__ == "__main__":

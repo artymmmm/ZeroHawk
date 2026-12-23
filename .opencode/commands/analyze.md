@@ -1,7 +1,7 @@
 ---
-description: Stage 3 — статический аудит аудит-целей, кандидаты
+description: Stage 3 — static audit of audit targets, candidates
 ---
 
-Запусти стадию 3 конвейера. Прогон: $ARGUMENTS — путь к `runs/...` и опционально ID цели (T-NNN).
+Launch stage 3 of the pipeline. Run: $ARGUMENTS — the path to `runs/...` and optionally a target ID (T-NNN).
 
-Прочитай `RUN_DIR/targets.jsonl`. Сначала проверь лимиты opencode go (`/budget`): rolling ≥ 80% — доложи `resetsAt` и предложи продолжить позже либо на бесплатной модели. Если указан T-NNN — аудируй только его; иначе все цели статуса без кандидатов. Запускай по одному субагенту `analyst` на цель, до 4 параллельно, передавая RUN_DIR и строку цели. Сверь итоговый `findings.jsonl`: ID без дыр и дублей, у каждой строки есть карточка `findings/F-NNN.md`. Доложи: новые ID с CWE и уверенностью, всего кандидатов в прогоне.
+Read `RUN_DIR/targets.jsonl`. First check the opencode go limits (`/budget`): rolling ≥ 80% — report `resetsAt` and suggest continuing later or on a free model. If a T-NNN is given — audit only it; otherwise all targets of status without candidates. Launch one subagent `analyst` per target, up to 4 in parallel, passing RUN_DIR and the target row. Cross-check the resulting `findings.jsonl`: IDs with no gaps or duplicates, every row has a card `findings/F-NNN.md`. Report: new IDs with CWE and confidence, the total number of candidates in the run.

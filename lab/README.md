@@ -1,36 +1,36 @@
-# Контракт песочницы
+# Sandbox contract
 
-Все запуски цели и эксплойтов идут через `sandbox.sh`, не напрямую. Агент работает с пятью операциями, независимо от бэкенда:
+All target and exploit runs go through `sandbox.sh`, never directly. The agent works with five operations, regardless of the backend:
 
-### Предусловия (macOS)
+### Prerequisites (macOS)
 
-На macOS `docker` CLI не поднимает демон сам — **Docker Desktop должен быть запущен как приложение**. `sandbox.sh` проверяет демона до любой операции: если не поднят, печатает точную команду (`open -a Docker`, готовность проверяется `docker info`, обычно 20–60 с). Автостарт — флагом `CVE_SANDBOX_AUTOSTART=1`. Оркестратору перед объёмными стадиями: если `docker info` не отвечает и автостарт выключен — песочница в режиме `manual`, нужен человек.
+On macOS the `docker` CLI does not start the daemon itself — **Docker Desktop must be running as an application**. `sandbox.sh` checks the daemon before any operation: if it is not up, it prints the exact command (`open -a Docker`; readiness is checked with `docker info`, usually 20–60 s). Autostart is enabled with the `CVE_SANDBOX_AUTOSTART=1` flag. For the orchestrator before volume-heavy stages: if `docker info` does not respond and autostart is off — the sandbox is in `manual` mode, a human is needed.
 
 ```
-lab/sandbox.sh up <run>      # поднять изолированный экземпляр цели
-lab/sandbox.sh exec <run> -- <команда>   # выполнить команду внутри (разделитель «--» опционален; docker exec его сам не стрипает — скрипт съедает его сам, правка 2026-12-15)
-lab/sandbox.sh push <run> <local> <remote>  # скопировать файл/каталог внутрь
-lab/sandbox.sh console <run>             # консоль/логи экземпляра (tail)
-lab/sandbox.sh reset <run>               # сброс к чистому снимку
+lab/sandbox.sh up <run>      # bring up an isolated target instance
+lab/sandbox.sh exec <run> -- <command>   # run a command inside (the "--" separator is optional; docker exec does not strip it itself — the script consumes it itself, fix 2026-12-15)
+lab/sandbox.sh push <run> <local> <remote>  # copy a file/directory inside
+lab/sandbox.sh console <run>             # instance console/logs (tail)
+lab/sandbox.sh reset <run>               # reset to a clean snapshot
 ```
 
-`exec` по умолчанию работает от `nobody` (правило «эксплойты от непривилегированного»); для build-шагов передавай `CVE_SANDBOX_USER=root lab/sandbox.sh exec ...` — точечно, только для сборки.
+`exec` runs as `nobody` by default (the "exploits run unprivileged" rule); for build steps pass `CVE_SANDBOX_USER=root lab/sandbox.sh exec ...` — targeted, for builds only.
 
-### Образы строит оркестратор, агенты поднимают инстансы (правило 2026-12-17)
+### Images are built by the orchestrator, agents bring up instances (2026-12-17 rule)
 
-- Образ цели строится **один раз оркестратором** (`lab/Dockerfile.<target>` → `cvehunt-<target>`, контекст — чистый архив пина без `.git`), не агентами: параллельные агентские сборки гоняются за build-cache и расползаются. Оркестратор готовит образ после закрытия analyst-волны, перед triage, и раздаёт агентам per-instance рецепты.
-- Агент **не запускает `docker build`**. Его инстанс — `lab/sandbox.sh up <run-slug> cvehunt-<target>` (контейнер `cvehunt-<run-slug>`); у каждого агента свой slug, fixture-шаги (инициализация сервисов, reset к pristine и т.п.) агент выполняет внутри своего инстанса через `exec` от root, точечно.
+- The target image is built **once by the orchestrator** (`lab/Dockerfile.<target>` → `cvehunt-<target>`, the context is a clean pin archive without `.git`), not by agents: parallel agent builds race for the build cache and drift apart. The orchestrator prepares the image after the analyst wave closes, before triage, and hands out per-instance recipes to the agents.
+- The agent **does not run `docker build`**. Its instance is `lab/sandbox.sh up <run-slug> cvehunt-<target>` (container `cvehunt-<run-slug>`); each agent has its own slug, and fixture steps (service initialization, reset to pristine, etc.) are performed by the agent inside its own instance via `exec` as root, targeted.
 
-## Бэкенды
+## Backends
 
-- `docker` (по умолчанию, `CVE_SANDBOX=docker`) — userspace-цели: CLI, библиотеки, веб-приложения в контейнере. `up` принимает образ цели: `lab/sandbox.sh up <run> <image>`. Нюанс из прогона: `gcc:latest` не содержит autoconf-archive/gettext — для целей на autotools либо терпеть точечные правки configure.ac, либо собрать `cvehunt-toolbox` (см. `lab/Dockerfile`): cppcheck, clang-tidy, semgrep, valgrind, gdb, AFL++, pwntools + полный autotools — `docker build -t cvehunt-toolbox lab/` один раз, дальше `sandbox.sh up <run> cvehunt-toolbox`.
-- `vm` (заготовка) — kernel-цели и desktop-ОС: ВМ с KASAN (Lima/QEMU/UTM), снимок чистого состояния, сброс через восстановление снимка. Для LPE-критериев защиты (SMEP/SMAP/KASLR) должны быть включены, как в стоковой ОС.
-- `manual` — стенд, который агент не может поднять сам (удалённый сервер, staging организации). Тогда `up`/`reset` выполняет человек, а `exec`/`console` агенту даёт оператор оркестратора. Разрешённый объём работы берётся из `target.json`.
+- `docker` (default, `CVE_SANDBOX=docker`) — userspace targets: CLIs, libraries, web applications in a container. `up` takes the target image: `lab/sandbox.sh up <run> <image>`. Nuance from a run: `gcc:latest` lacks autoconf-archive/gettext — for autotools targets either tolerate targeted configure.ac edits or build `cvehunt-toolbox` (see `lab/Dockerfile`): cppcheck, clang-tidy, semgrep, valgrind, gdb, AFL++, pwntools + full autotools — `docker build -t cvehunt-toolbox lab/` once, then `sandbox.sh up <run> cvehunt-toolbox`.
+- `vm` (stub) — kernel targets and desktop OSes: a VM with KASAN (Lima/QEMU/UTM), a clean-state snapshot, reset by restoring the snapshot. For LPE criteria the mitigations (SMEP/SMAP/KASLR) must be enabled, as in the stock OS.
+- `manual` — a stand the agent cannot bring up itself (remote server, organization staging). Then a human performs `up`/`reset`, and the orchestrator operator gives the agent `exec`/`console`. The authorized scope of work is taken from `target.json`.
 
-## Правила
+## Rules
 
-1. Эксплойты и PoC всегда запускаются от непривилегированного пользователя внутри песочницы.
-2. Артефакт (вывод команды и консоль) сохраняется в `runs/<run>/evidence/` сразу после каждого значимого запуска.
-3. Перед каждым новым эксплойт-экспериментом — `reset`, если цель меняла состояние.
-4. Сеть по умолчанию выключена (`CVE_SANDBOX_NET=none`); включается только если это часть threat model цели.
-5. Инфраструктура песочницы сама может содержать уязвимости — перед offensive-прогоном проверить её компоненты (QEMU, Docker, gVisor), см. урок из исходного поста.
+1. Exploits and PoCs always run as an unprivileged user inside the sandbox.
+2. The artifact (command output and console) is saved to `runs/<run>/evidence/` immediately after every meaningful run.
+3. `reset` before each new exploit experiment if the target changed state.
+4. The network is off by default (`CVE_SANDBOX_NET=none`); it is enabled only if it is part of the target's threat model.
+5. The sandbox infrastructure itself may contain vulnerabilities — check its components (QEMU, Docker, gVisor) before an offensive run; see the lesson from the original post.

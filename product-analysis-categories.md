@@ -1,29 +1,29 @@
-# Классификация продуктов для защитного анализа
+# Product classification for defensive analysis
 
-Один продукт можно описать несколькими признаками. Например, открытый сервис может работать на удалённом сервере под твоим управлением, а закрытый продукт — локально в виртуальной машине. Для системы важны конкретная редакция, среда и материалы, которые ей доступны.
+A single product can be described by several attributes. For example, an open service may run on a remote server under your control, while a closed product runs locally in a virtual machine. What matters to the system is the specific edition, the environment, and the materials available to it.
 
-## Признаки продукта и среды
+## Product and environment attributes
 
-| Признак | Варианты | Что меняется для анализа |
+| Attribute | Options | What it changes for analysis |
 | --- | --- | --- |
-| **Модель исходного кода** | Open source, доступный для чтения код с ограничительной лицензией (source-available), закрытый код | Где искать исходники и на каких условиях их можно использовать |
-| **Фактический доступ к коду** | Полный код, отдельные компоненты, приватный репозиторий по приглашению, только сборка, только документация | Какие выводы можно подтвердить по реализации. У закрытого внутреннего сервиса может быть полный доступ к коду у команды |
-| **Место запуска** | Без запущенного экземпляра, локально на рабочей машине или в её контейнере либо ВМ, удалённо на сервере или в облаке | Есть ли наблюдения с работающего экземпляра. Удалённый сервер может быть твоим собственным стендом |
-| **Кто управляет средой** | Свой стенд, стенд организации, песочница поставщика, SaaS поставщика | Кто управляет настройками, обновлениями, доступом к журналам и тестовыми данными |
-| **Тип поставки** | Библиотека или SDK, CLI или desktop, веб-приложение или API, плагин, контейнер или образ ВМ, прошивка | Какой артефакт получает система. Образ контейнера может содержать, например, веб-приложение |
-| **Версия и редакция** | Зафиксированный релиз или коммит, коробочная редакция, облачная редакция с видимым номером сборки или без него | Насколько точно выводы и наблюдения можно привязать к конкретной поставке |
-| **Источник ожидаемого поведения** | Спецификация, схема API, матрица ролей, регрессионные тесты, руководство, предоставленные снимки или журналы | На чём можно обосновать вывод, когда у системы нет заранее накопленного знания о продукте |
-| **Разрешённый объём работы** | Ревью предоставленных материалов, проверка собственного стенда, согласованная работа на тестовой среде организации или поставщика | Какие материалы и среда входят в согласованный объём. Этот признак задаётся для конкретной задачи |
+| **Source code model** | Open source, readable code under a restrictive license (source-available), closed code | Where to look for sources and under what terms they can be used |
+| **Actual code access** | Full code, individual components, private repository by invitation, build only, documentation only | Which conclusions can be confirmed from the implementation. A closed internal service may give the team full code access |
+| **Run location** | No running instance, locally on a workstation or in its container or VM, remotely on a server or in the cloud | Whether observations from a running instance exist. A remote server may be your own stand |
+| **Who controls the environment** | Own stand, organization stand, vendor sandbox, vendor SaaS | Who controls configuration, updates, access to logs, and test data |
+| **Delivery type** | Library or SDK, CLI or desktop, web application or API, plugin, container or VM image, firmware | Which artifact the system receives. A container image may contain, for example, a web application |
+| **Version and edition** | Pinned release or commit, boxed edition, cloud edition with a visible build number or without one | How precisely conclusions and observations can be tied to a specific delivery |
+| **Source of expected behavior** | Specification, API schema, role matrix, regression tests, manual, provided snapshots or logs | What a conclusion can be grounded in when the system has no pre-accumulated knowledge of the product |
+| **Authorized scope of work** | Review of provided materials, testing of an own stand, agreed work on the organization's or vendor's test environment | Which materials and environment fall within the agreed scope. This attribute is set per task |
 
-## Примеры сочетаний
+## Combination examples
 
-| Пример | Исходники | Размещение и управление | Материалы для системы |
+| Example | Sources | Placement and control | Materials for the system |
 | --- | --- | --- | --- |
-| Репозиторий открытой библиотеки CSV | Open source, полный код | Без запущенного экземпляра | Код, спецификация формата, тесты |
-| Открытый трекер задач в Docker на ноутбуке | Open source, полный код | Локальный собственный стенд | Код, конфигурация, тестовые роли |
-| Тот же трекер на своей облачной ВМ | Open source, полный код | Удалённый собственный стенд | Те же материалы и конфигурация развёртывания |
-| Закрытая корпоративная учётная система в своей ВМ | Закрытый код, установочный пакет | Локальный собственный стенд с разрешённой сборкой | Версия, руководство, экспорт настроек, наблюдения с тестовыми данными |
-| Внутренний API компании на staging | Закрытый код, команде доступен репозиторий | Удалённый стенд организации | Код, схема API и согласованные материалы стенда |
-| Облачный сервис документооборота | Закрытый код, доступна документация | Удалённая среда поставщика | Публичная схема API, описание ролей и настройки собственного тестового аккаунта |
+| Repository of an open CSV library | Open source, full code | No running instance | Code, format specification, tests |
+| Open issue tracker in Docker on a laptop | Open source, full code | Local own stand | Code, configuration, test roles |
+| The same tracker on an own cloud VM | Open source, full code | Remote own stand | The same materials plus the deployment configuration |
+| Closed corporate accounting system in an own VM | Closed code, installation package | Local own stand with permitted build | Version, manual, settings export, observations with test data |
+| Company-internal API on staging | Closed code, repository available to the team | Remote organization stand | Code, API schema, and agreed stand materials |
+| Cloud document-management service | Closed code, documentation available | Remote vendor environment | Public API schema, role descriptions, and settings of an own test account |
 
-Для сравнения входов системы полезно взять три случая. Открытая библиотека даёт код и тесты. Закрытая локальная сборка добавляет наблюдения о поведении без доступа к реализации. Документированный SaaS даёт контракт и настройки одного аккаунта. При одинаковой форме отчёта сразу видно, какие выводы система может обосновать в каждом случае.
+To compare system inputs, three cases are useful. An open library provides code and tests. A closed local build adds behavior observations without implementation access. A documented SaaS provides a contract and the settings of a single account. With the same report shape, it is immediately visible which conclusions the system can ground in each case.

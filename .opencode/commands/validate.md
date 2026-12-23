@@ -1,7 +1,7 @@
 ---
-description: Stage 5 — динамическая валидация кандидатов
+description: Stage 5 — dynamic validation of candidates
 ---
 
-Запусти стадию 4 конвейера. Аргументы: $ARGUMENTS — путь к `runs/...` и опционально ID находки (F-NNN).
+Launch stage 4 of the pipeline. Arguments: $ARGUMENTS — the path to `runs/...` and optionally a finding ID (F-NNN).
 
-Прочитай `RUN_DIR/findings.jsonl`. Сначала проверь лимиты opencode go (`/budget`): rolling ≥ 80% — доложи `resetsAt` и предложи продолжить позже. Если указан F-NNN — валидируй только его; иначе все в статусе `candidate`. Перед каждым запуском убедись, что песочница из `target.json` доступна (`lab/sandbox.sh up <run> <image>`; для `manual` — запроси человека). Запускай по одному субагенту `triage` на находку, до 3 параллельно. Доложи: сколько `reproduced` / `not-reproduced`, артефакты, следующий шаг — `/exploit`.
+Read `RUN_DIR/findings.jsonl`. First check the opencode go limits (`/budget`): rolling ≥ 80% — report `resetsAt` and suggest continuing later. If an F-NNN is given — validate only it; otherwise everything in status `candidate`. Before each launch, make sure the sandbox from `target.json` is available (`lab/sandbox.sh up <run> <image>`; for `manual` — ask the human). Launch one subagent `triage` per finding, up to 3 in parallel. Report: how many `reproduced` / `not-reproduced`, artifacts, next step — `/exploit`.

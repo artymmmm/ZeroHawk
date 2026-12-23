@@ -1,7 +1,7 @@
 ---
-description: Stage 0 — профиль цели и план прогона
+description: Stage 0 — target profile and run plan
 ---
 
-Запусти стадию 0 конвейера для цели: $ARGUMENTS.
+Launch stage 0 of the pipeline for the target: $ARGUMENTS.
 
-Определи RUN_DIR: если аргумент содержит существующий каталог прогона внутри `runs/` — используй его; иначе создай `runs/<slug>-<yyyymmdd>`. Запусти субагента `intake`, передав ему RUN_DIR и путь к материалам. После отчёта прочитай `RUN_DIR/target.json` и доложи: режим поиска, требование к песочнице (что должен подготовить человек, если `manual`), какие стадии конвейера доступны и какие пропускаются.
+Determine RUN_DIR: if the argument contains an existing run directory inside `runs/` — use it; otherwise create `runs/<slug>-<yyyymmdd>`. Launch the subagent `intake`, passing it RUN_DIR and the path to materials. After its report, read `RUN_DIR/target.json` and report: the hunting mode, the sandbox requirement (what the human must prepare if `manual`), which pipeline stages are available and which are skipped.

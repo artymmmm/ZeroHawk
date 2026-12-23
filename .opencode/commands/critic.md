@@ -1,20 +1,20 @@
 ---
-description: Stages 7/8/12/13 — мейнтейнер-гейт: критик (индивидуальный и общий) принимает или отклоняет отчёты (до patch-бюджета)
+description: Stages 7/8/12/13 — maintainer gate: the critic (individual and common) accepts or rejects reports (up to the patch budget)
 ---
 
-Запусти стадию критики конвейера. Аргументы: $ARGUMENTS — путь к `runs/...` и режим:
+Launch the pipeline's critic stage. Arguments: $ARGUMENTS — the path to `runs/...` and a mode:
 
-- ID находки (F-NNN) или «all» — индивидуальные прогоны: волна 1 по черновикам (шаг 9), волна 2 по advisory-телам (шаг 15);
-- «common 1» / «common 2» — общий критик: шаг 8 (после волны 1) / шаг 13 (финальный, после волны 2).
+- a finding ID (F-NNN) or "all" — individual runs: wave 1 over drafts (step 9), wave 2 over advisory bodies (step 15);
+- "common 1" / "common 2" — the common critic: step 8 (after wave 1) / step 13 (final, after wave 2).
 
-Индивидуальный прогон: для каждого черновика `reports/F-NNN-report.md` запусти одного субагента `critic` (контракт и модель — `.opencode/agents/critic.md`; свежий контекст, критик не участвовал в карточке, PoC и черновике). Черновик на первом проходе БЕЗ секции патча (заглушка) — это норма порядка «черновик → критик → патч»: не reject за отсутствие фикса. Trial-права: критик может проверить PoC/патч на стенде (pristine-restore-first, restore-at-end; контейнерные пробы строго по одному). Вердикты:
+Individual run: for each draft `reports/F-NNN-report.md` launch one subagent `critic` (contract and model — `.opencode/agents/critic.md`; fresh context, the critic took no part in the card, the PoC or the draft). On the first pass the draft has NO patch section (a placeholder) — that is the normal "draft → critic → patch" order: do not reject for a missing fix. Trial rights: the critic may test the PoC/patch on the stand (pristine-restore-first, restore-at-end; container trials strictly one at a time). Verdicts:
 
-- `accept` — находка идёт дальше по конвейеру (после CVE-планки — стадия 9 `/patch` и fixverify, шаг 10), затем финальный черновик к человеку;
-- `revise` — список требуемых изменений; single-pass: повторного прогона нет, оркестратор проверяет каждое изменение на текущих байтах тела, применяет только проверенное, неверное отклоняет с записанной причиной (`kb/pipeline-contract.md` §2–3);
-- `reject` — не отправлять: причину и условие возрождения — в карточку и журнал (карточка не удаляется).
+- `accept` — the finding moves further down the pipeline (after the CVE bar — stage 9 `/patch` and fixverify, step 10), then the final draft goes to the human;
+- `revise` — a list of required changes; single-pass: no re-run, the orchestrator verifies each change against the current body bytes, applies only the verified ones, rejects the wrong ones with a recorded reason (`kb/pipeline-contract.md` §2–3);
+- `reject` — do not send: the reason and revival condition go into the card and the journal (the card is not deleted).
 
-Общий прогон: один субагент `critic` на волну; ему передаются ТОЛЬКО тела отчётов, требования к репортам (`kb/report-template.md` + reporting policy из `RUN_DIR/kb.md`) и мандат KEEP/DROP/MERGE — без `findings.jsonl`, карточек, sidecar'ов, вердиктов индивидуальных критиков и журнала. Результат — рекомендация (`critic/common-critic-1.md` на шаге 10, `critic/common-critic-2.md` на шаге 16), не авто-применение; финальное решение — совместно с человеком. Сразу после шага 10 — CVE-планка (шаг 11): отрезать находки с честным CVSS < 5.0 и не-security в `deferred`.
+Common run: one subagent `critic` per wave; it receives ONLY the report bodies, the report requirements (`kb/report-template.md` + the reporting policy from `RUN_DIR/kb.md`) and the KEEP/DROP/MERGE mandate — without `findings.jsonl`, cards, sidecars, individual critic verdicts or the journal. The result is a recommendation (`critic/common-critic-1.md` at step 10, `critic/common-critic-2.md` at step 16), not auto-application; the final decision is made jointly with the human. Immediately after step 10 — the CVE bar (step 11): cut findings with an honest CVSS < 5.0 and non-security ones into `deferred`.
 
-Если вендор публикует страницу security-процесса (security-wiki, SECURITY.md, PSIRT/VDP), критик ОБЯЗАТЕЛЬНО проверяет черновик на соответствие ей: приватный канал advisory (приватный GitHub Security Advisory, где применимо — никогда публичный issue), обращение с PoC для тестирования вендором, процесс/сроки (ответ, патч, подтверждение фикса, credit), условия эмбарго, маршрут CVE, затронутые версии в пределах поддерживаемых строк. Per-vendor досье (точные условия, digest wiki) живёт в `kb.md` прогона (§10) и операторских локальных заметках — никогда в этом контракте. Несоответствие — обязательное изменение (revise).
+If the vendor publishes a security process page (security wiki, SECURITY.md, PSIRT/VDP), the critic MUST check the draft's conformance with it: the private advisory channel it mandates (a private GitHub Security Advisory where applicable — never a public issue), PoC handling for vendor testing, process/timelines (response, patch, fix confirmation, credit), embargo terms, CVE route, affected versions within the supported lines. The per-vendor dossier (exact terms, wiki digest) lives in the run's `kb.md` (§10) and operator-local notes — never in this contract. Non-conformance is a mandatory change (revise).
 
-Рецензию критик пишет в `critic/F-NNN-critic.md` (общий — в `critic/common-critic-N.md`); вердикт в `findings.jsonl` (поле `critic`) и карточку заносит оркестратор. Ничего не отправляй. Доложи сводку accept/revise/reject (или таблицу KEEP/DROP/MERGE) и что требует решения человека.
+The critic writes the review to `critic/F-NNN-critic.md` (the common one — to `critic/common-critic-N.md`); the orchestrator records the verdict into `findings.jsonl` (the `critic` field) and the card. Send nothing. Report the accept/revise/reject summary (or the KEEP/DROP/MERGE table) and what requires a human decision.

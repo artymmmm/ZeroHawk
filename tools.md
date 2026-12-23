@@ -1,29 +1,29 @@
-# Не-ИИ инструменты в конвейере
+# Non-AI tools in the pipeline
 
-Классические тулы экономят норму подписки: они жгут CPU, а не токены. Роли: детерминированная ширина (фаззинг, статический анализ), наблюдаемость (санитайзеры), масштаб вариантов (запросы). ИИ-агенты — поверх: триаж, суждение, эксплойт, патч.
+Classic tools save subscription quota: they burn CPU, not tokens. Roles: deterministic breadth (fuzzing, static analysis), observability (sanitizers), variant scale (requests). AI agents sit on top: triage, judgment, exploit, patch.
 
-| Стадия | Инструмент | Роль в конвейере | Целевые режимы |
+| Stage | Tool | Role in the pipeline | Target modes |
 | --- | --- | --- | --- |
-| 0–1 | `ctags`, `cscope`, Doxygen, joern | карта кода для scout | code-first |
-| 0–1 | `osv-scanner`, `trivy`, `npm audit` | известные баги зависимостей — быстрые победы до ИИ | все |
-| 0–1 | OpenAPI/Swagger парсеры | карта эндпоинтов и ролей | contract-first |
-| 3 | `cppcheck`, `clang-tidy`, `clang --analyze`, Coverity, Infer | предпроход перед analyst: вывод — подсказки, не находки | code-first |
-| 3 | CodeQL, Semgrep | гибрид: агент пишет запрос, движок находит все вхождения | code-first |
-| 3 | Ghidra/IDA headless, декомпиляторы | псевдокод агенту вместо исходников | binary-first |
-| 3 | BinDiff, Diaphora | дифф версий бинарника → молча запатченные баги | binary-first |
-| 4 | ASAN/UBSAN/MSAN, Valgrind, `MALLOC_PERTURB_` | гипотеза → краш с трейсом: артефакт для findings | все |
-| 4 | `gdb`/`lldb`, rr (record-replay), watchpoints | отладка PoC, гонки, флейки | все |
-| 4 | AFL++/libFuzzer/honggfuzz | coverage-guided фаззинг; harness пишет triage-агент | code-first; AFL++ QEMU/frida — binary-first |
-| 4 | OSS-Fuzz-ассеты цели (если проект в oss-fuzz) | готовый харнес + сид-корпус + regression-набор вместо своего harness; **TSAN-сборка их харнеса** — детектор гонок, которого у oss-fuzz нет; непокрытые харнесом зоны (напр. NULL-аргументы reader'ов) — приоритет analyst; публичные issues oss-fuzz — дедуп на report | code-first |
-| 4 | boofuzz, Peach, syzkaller | протоколы; ядро (syscalls) | contract-first; kernel |
-| 6 | pwntools, pwndbg/GEF, ROPgadget/ropper, one_gadget | рутина эксплойта — меньше шагов агента | все |
-| 9 | `git bisect`, регресс-тесты, фаззинг патча | корневая причина; патч не ломает валидные файлы | code-first |
-| 7 | NVD/OSV API, CVSS-калькуляторы | дедуп, вектор для отчёта | все |
+| 0–1 | `ctags`, `cscope`, Doxygen, joern | code map for scout | code-first |
+| 0–1 | `osv-scanner`, `trivy`, `npm audit` | known dependency bugs — quick wins before AI | all |
+| 0–1 | OpenAPI/Swagger parsers | map of endpoints and roles | contract-first |
+| 3 | `cppcheck`, `clang-tidy`, `clang --analyze`, Coverity, Infer | pre-pass before analyst: output is hints, not findings | code-first |
+| 3 | CodeQL, Semgrep | hybrid: the agent writes the query, the engine finds all occurrences | code-first |
+| 3 | Ghidra/IDA headless, decompilers | pseudocode for the agent instead of sources | binary-first |
+| 3 | BinDiff, Diaphora | binary version diff → silently patched bugs | binary-first |
+| 4 | ASAN/UBSAN/MSAN, Valgrind, `MALLOC_PERTURB_` | hypothesis → crash with a trace: artifact for findings | all |
+| 4 | `gdb`/`lldb`, rr (record-replay), watchpoints | PoC debugging, races, flakes | all |
+| 4 | AFL++/libFuzzer/honggfuzz | coverage-guided fuzzing; the harness is written by the triage agent | code-first; AFL++ QEMU/frida — binary-first |
+| 4 | Target's OSS-Fuzz assets (if the project is in oss-fuzz) | ready-made harness + seed corpus + regression set instead of a custom harness; **TSAN build of their harness** — a race detector oss-fuzz lacks; zones uncovered by the harness (e.g. NULL arguments to readers) — priority for analyst; public oss-fuzz issues — dedup at report | code-first |
+| 4 | boofuzz, Peach, syzkaller | protocols; kernel (syscalls) | contract-first; kernel |
+| 6 | pwntools, pwndbg/GEF, ROPgadget/ropper, one_gadget | exploit routine — fewer agent steps | all |
+| 9 | `git bisect`, regression tests, patch fuzzing | root cause; the patch does not break valid files | code-first |
+| 7 | NVD/OSV API, CVSS calculators | dedup, vector for the report | all |
 
-## Правила встраивания
+## Embedding rules
 
-1. **Дешёвый предпроход до дорогих агентов.** Перед analyst: cppcheck/semgrep по аудит-целям, при наличии harness — 30–60 мин фаззинга. Агентам — выводы тулов + суждение по ним.
-2. **Тул не создаёт находку.** В `findings.jsonl` попадает только то, что агент проверил на достижимость и триаж прошёл в песочнице с артефактом.
-3. **Санитайзеры — мост.** Сборка цели в песочнице всегда с ASAN/UBSAN; вывод санитайзера — основной артефакт в `evidence/`.
-4. **CodeQL/Semgrep — механизм анализа вариантов.** Патчер формулирует паттерн корневой причины запросом; движок перечисляет все вхождения; агент триажит список.
-5. **Binary-first — тот же конвейер через декомпиляцию:** Ghidra headless готовит псевдокод, далее как code-first; дифф версий — отдельный триггер для analyst.
+1. **Cheap pre-pass before expensive agents.** Before analyst: cppcheck/semgrep over the audit targets; if a harness exists — 30–60 min of fuzzing. Agents get tool output plus judgment on it.
+2. **A tool does not create a finding.** Only what the agent verified for reachability and what passed triage in the sandbox with an artifact lands in `findings.jsonl`.
+3. **Sanitizers are the bridge.** Target builds in the sandbox always carry ASAN/UBSAN; sanitizer output is the primary artifact in `evidence/`.
+4. **CodeQL/Semgrep are the variant-analysis mechanism.** The patcher expresses the root-cause pattern as a query; the engine enumerates all occurrences; the agent triages the list.
+5. **Binary-first is the same pipeline through decompilation:** Ghidra headless prepares pseudocode, then proceed as code-first; version diffing is a separate trigger for analyst.

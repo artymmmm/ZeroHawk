@@ -33,3 +33,6 @@ key
 
 # OSV bulk CVE cache (regenerable via kb/osv_bulk.py pull)
 kb/osv-cache/
+
+# Machine-local prose-editing skill (not part of the pipeline)
+.opencode/skills/unslop/

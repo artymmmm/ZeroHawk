@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
-# Контракт песочницы для прогонов охоты. Бэкенд: CVE_SANDBOX=docker (по умолчанию) | vm | manual.
-# Использование:
-#   sandbox.sh up <run> <image>          — поднять экземпляр цели
-#   sandbox.sh exec <run> -- <cmd...>    — выполнить команду внутри
-#   sandbox.sh console <run>             — хвост логов/консоли
-#   sandbox.sh reset <run>               — сброс к чистому состоянию
+# Sandbox contract for hunt runs. Backend: CVE_SANDBOX=docker (default) | vm | manual.
+# Usage:
+#   sandbox.sh up <run> <image>          — bring up a target instance
+#   sandbox.sh exec <run> -- <cmd...>    — run a command inside
+#   sandbox.sh console <run>             — tail of logs/console
+#   sandbox.sh reset <run>               — reset to a clean state
 set -euo pipefail
 
 SANDBOX="${CVE_SANDBOX:-docker}"
 NET="${CVE_SANDBOX_NET:-none}"
 
-# Демон docker должен работать. На macOS docker CLI не поднимает демона сам:
-# нужен запущенный Docker Desktop. Проверка до любой операции, чтобы агент
-# получал понятную ошибку вместо каскада сбоёв посреди стадии.
+# The docker daemon must be running. On macOS the docker CLI does not start
+# the daemon itself: a running Docker Desktop is required. Check before any
+# operation so the agent gets a clear error instead of a cascade of failures mid-stage.
 if ! docker info >/dev/null 2>&1; then
-  echo "Демон docker недоступен." >&2
+  echo "docker daemon unavailable." >&2
   if [ "$(uname -s)" = "Darwin" ]; then
-    echo "На macOS сначала запусти Docker Desktop: open -a Docker — и дождись готовности (проверка: docker info)." >&2
+    echo "On macOS, first start Docker Desktop: open -a Docker — then wait for readiness (check: docker info)." >&2
     if [ "${CVE_SANDBOX_AUTOSTART:-0}" = "1" ]; then
       open -a Docker 2>/dev/null || true
-      echo "Ожидаю демон (до 120 с)..." >&2
+      echo "waiting for the daemon (up to 120 s)..." >&2
       i=0
       while [ "$i" -lt 60 ] && ! docker info >/dev/null 2>&1; do sleep 2; i=$((i+1)); done
     fi
   fi
-  docker info >/dev/null 2>&1 || { echo "Демон так и не поднялся — stage требует человека." >&2; exit 1; }
+  docker info >/dev/null 2>&1 || { echo "the daemon never came up — stage requires a human." >&2; exit 1; }
 fi
 
 [ $# -ge 2 ] || { echo "usage: sandbox.sh <up|exec|push|console|reset> <run> [args...]" >&2; exit 2; }
@@ -35,7 +35,7 @@ docker)
   NAME="cvehunt-${RUN}"
   case "$OP" in
     up)
-      IMAGE="${1:?нужен образ цели: sandbox.sh up <run> <image>}"; shift || true
+      IMAGE="${1:?target image required: sandbox.sh up <run> <image>}"; shift || true
       docker rm -f "$NAME" >/dev/null 2>&1 || true
       NETFLAG="--network none"; [ "$NET" != "none" ] && NETFLAG="--network $NET"
       # shellcheck disable=SC2086
@@ -44,9 +44,9 @@ docker)
     exec)
       USER="${CVE_SANDBOX_USER:-nobody}"
       UFLAG=""; [ "$USER" != "root" ] && UFLAG="-u $USER"
-      # Опциональный разделитель "--" из usage съедаем здесь: docker exec сам его
-      # не стрипает (инцидент 2026-12-15: exit 127 "exec: --" на части вызовов),
-      # поэтому принимаем ОБЕ формы: "exec <run> -- <cmd>" и "exec <run> <cmd>".
+      # The optional "--" separator from usage is consumed here: docker exec does
+      # not strip it itself (2026-12-15 incident: exit 127 "exec: --" on some calls),
+      # so BOTH forms are accepted: "exec <run> -- <cmd>" and "exec <run> <cmd>".
       [ "${1:-}" = "--" ] && shift || true
       # shellcheck disable=SC2086
       docker exec $UFLAG "$NAME" "$@" ;;
@@ -57,12 +57,12 @@ docker)
       docker logs --tail 200 "$NAME" 2>&1 ;;
     reset)
       IMAGE="$(docker inspect -f '{{.Config.Image}}' "$NAME" 2>/dev/null || true)"
-      [ -n "$IMAGE" ] || { echo "reset: экземпляр $NAME не найден" >&2; exit 1; }
+      [ -n "$IMAGE" ] || { echo "reset: instance $NAME not found" >&2; exit 1; }
       "$0" up "$RUN" "$IMAGE" ;;
-    *) echo "неизвестная операция: $OP" >&2; exit 2 ;;
+    *) echo "unknown operation: $OP" >&2; exit 2 ;;
   esac ;;
 vm|manual)
-  echo "Бэкенд $SANDBOX пока не реализован — см. lab/README.md. Для manual операции up/reset выполняет человек." >&2
+  echo "Backend $SANDBOX is not implemented yet — see lab/README.md. For manual, up/reset are performed by a human." >&2
   exit 2 ;;
-*) echo "неизвестный бэкенд: $SANDBOX" >&2; exit 2 ;;
+*) echo "unknown backend: $SANDBOX" >&2; exit 2 ;;
 esac

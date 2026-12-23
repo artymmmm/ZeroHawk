@@ -1,15 +1,15 @@
 ---
-description: Stage 7 — черновик приватного отчёта по подтверждённой находке (БЕЗ патча)
+description: Stage 7 — draft of a private report for a confirmed finding (NO patch)
 ---
 
-Подготовь черновик приватного отчёта по `vulnerability-disclosure.md`. Аргументы: $ARGUMENTS — путь к `runs/...` и ID находки (F-NNN) или «all» для всех в статусе `reproduced` с подтверждённым impact-классом (`exploitdev_status`) либо `patched`.
+Prepare a draft private report per `vulnerability-disclosure.md`. Arguments: $ARGUMENTS — the path to `runs/...` and a finding ID (F-NNN) or "all" for everything in status `reproduced` with a confirmed impact class (`exploitdev_status`) or `patched`.
 
-Для каждой находки:
+For each finding:
 
-1. Перепроверь против последней доступной версии цели (мастер/релиз): не запатчено ли уже; если да — пометь в карточке и пропусти с пояснением.
-2. Собери пакет: корневая причина, минимальный PoC/эксплойт из `evidence/`, влияние (impact-класс и условия), патч из `patches/`, проверенные версии и конфигурация стенда.
-3. Составь текст по шаблону «первого приватного отчёта» из `vulnerability-disclosure.md` (продукт и версия, ожидаемое/наблюдаемое, влияние и условия, материалы, обходная мера, связанные записи, контакт).
-4. Определи маршрут: канал производителя (SECURITY.md / PSIRT / VDP / bug bounty), CNA по реестру, при необходимости — БДУ ФСТЭК параллельно производителю. Если вендор публикует страницу security-процесса, сверься с ней до написания черновика (обязательно; digest — в `kb.md` §10, per-vendor досье — в операторских локальных заметках): предписанный приватный канал (приватный security advisory, никогда публичный issue, никаких деталей до патча), обращение с PoC для тестирования вендором, процесс/сроки (ответ, патч → подтверждение репортером → credit), условия эмбарго, маршрут CVE; зафиксируй отклонения/что проверить человеку.
-5. Дальше по конвейеру — индивидуальный критик волны 1 (шаг 9 `/critic`), затем общий критик 1 (шаг 10), CVE-планка (шаг 11), патч (шаг 12 `/patch`), fixverify (шаг 13) и финальные проходы 14–16 (`kb/pipeline-contract.md` §1). Критик-гейт single-pass: `revise` не перезапускается, оркестратор применяет проверенные правки и закрывает полосу. Секция патча в черновике на первом проходе — заглушка. Отправка — только человек.
+1. Re-check against the latest available version of the target (master/release): is it already patched; if so — flag it in the card and skip with an explanation.
+2. Assemble the package: root cause, minimal PoC/exploit from `evidence/`, impact (impact class and conditions), the patch from `patches/`, tested versions and stand configuration.
+3. Compose the text per the "first private report" template from `vulnerability-disclosure.md` (product and version, expected/observed, impact and conditions, materials, workaround, related entries, contact).
+4. Determine the route: the vendor's channel (SECURITY.md / PSIRT / VDP / bug bounty), CNA per the registry, if necessary — FSB/FSTEC BDU in parallel with the vendor. If the vendor publishes a security process page, consult it before drafting (mandatory; the digest lives in `kb.md` §10, the per-vendor dossier in operator-local notes): the private channel it mandates (a private security advisory, never a public issue, no details before the patch), PoC handling for vendor testing, process/timelines (response, patch → reporter confirmation → credit), embargo terms, CVE route; record deviations / what to check with the human.
+5. Further down the pipeline — the individual critic of wave 1 (step 9 `/critic`), then common critic 1 (step 10), the CVE bar (step 11), patch (step 12 `/patch`), fixverify (step 13) and the final passes 14–16 (`kb/pipeline-contract.md` §1). The critic gate is single-pass: `revise` is not re-run, the orchestrator applies verified edits and closes the band. The patch section in the draft on the first pass is a placeholder. Only the human sends.
 
-Ничего не отправляй. Черновики сохрани в `RUN_DIR/reports/F-NNN-report.md` (создай каталог `reports/`), в конце перечисли, что требует человеческого ревью перед отправкой.
+Send nothing. Save the drafts to `RUN_DIR/reports/F-NNN-report.md` (create the `reports/` directory); at the end, list what requires human review before sending.

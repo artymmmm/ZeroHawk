@@ -1,7 +1,7 @@
 ---
-description: Stage 2 — отбор аудит-целей
+description: Stage 2 — selecting audit targets
 ---
 
-Запусти стадию 1 конвейера. Аргументы: $ARGUMENTS — ID существующего прогона (`runs/...`) либо «<прогон> <путь к материалам>», если intake ещё не сделан.
+Launch stage 1 of the pipeline. Arguments: $ARGUMENTS — the ID of an existing run (`runs/...`) or "<run> <path to materials>" if intake has not been done yet.
 
-Если `RUN_DIR/target.json` нет — сначала запусти субагента `intake` и доложи результат. Затем запусти субагента `scout` с RUN_DIR. После отчёта покажи сводку `targets.jsonl`: сколько целей, суммарный объём, топ по риску.
+If `RUN_DIR/target.json` does not exist — first launch the subagent `intake` and report the result. Then launch the subagent `scout` with RUN_DIR. After its report, show a summary of `targets.jsonl`: how many targets, total volume, top by risk.
