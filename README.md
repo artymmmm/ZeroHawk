@@ -51,7 +51,8 @@ git clone https://github.com/artymmmm/ZeroHawk.git && cd ZeroHawk
 # configure your model providers in .opencode/opencode.jsonc (machine-local, not committed)
 # bind per-agent models there too: agents.<name>.model — the agent cards ship without model bindings
 # optional, for the tool lane (stage 1):
-bash kb/bootstrap_tools.sh   # installs all 8 lane tools; --check previews without installing
+bash kb/bootstrap_tools.sh   # installs all 8 lane tools on this host; --check previews
+# container alternative (nothing lands on the host): lab/Dockerfile.static + lab/run_lane.sh
 
 # in an OpenCode session inside this directory:
 /hunt <path-to-target-checkout>
