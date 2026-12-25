@@ -50,20 +50,17 @@ lab/sandbox.sh reset <run>               # reset to a clean snapshot
 
 MCP wiring (machine-local `.opencode/opencode.jsonc`):
 
-    "mcp": { "static-tools": { "type": "local", "enabled": false,
-      "command": [ "docker", "run", "--rm", "-i",
-        "-v", "<repo>:/ws:ro", "-v", "<repo>/runs:/ws/runs",
-        "cvehunt-static", "mcp" ] } }
+    "mcp": { "static-tools": { "type": "local", "enabled": true,
+      "command": [ "scripts/mcp_static.sh" ] } }
 
-- The workspace mounts read-only; `runs/` re-mounts read-write so reports
-  land under `runs/<run>/tools/agent/`.
-- Leave `enabled: true` — no manual toggling. When the docker daemon is
-  down or the image is not built yet, the server simply fails to start
-  and the agents work without the scan tools; the stage-1 lane is a
-  separate orchestrator-owned step (`lab/run_lane.sh`) and does not
-  depend on this flag. Set `enabled: false` only to hide the tools
-  entirely.
-- Run the lane itself inside the container with
+- `scripts/mcp_static.sh` resolves the mounts relative to the repo:
+  `/ws` is the workspace (read-only), `/ws/runs` re-mounts read-write so
+  reports land under `runs/<run>/tools/agent/`.
+- Graceful by design, no manual toggling: docker daemon up and the image
+  built → the full scan toolset; daemon down or image missing → an idle
+  stub keeps the connection clean with zero tools. Set `enabled: false`
+  only to hide the tools entirely.
+- The stage-1 lane stays orchestrator-owned and agent-free; run it with
   `bash lab/run_lane.sh <target> <run_dir>` (same artifacts as a host
   run); add `--network-for-semgrep` when a registry config (`p/...`) is
   used — the network is off by default and the semgrep registry is the

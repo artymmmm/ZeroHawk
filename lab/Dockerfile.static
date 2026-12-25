@@ -4,14 +4,11 @@
 #   docker build -f lab/Dockerfile.static -t cvehunt-static .
 #
 # Wire into OpenCode (machine-local .opencode/opencode.jsonc):
-#   "mcp": { "static-tools": { "type": "local", "enabled": false,
-#     "command": [ "docker", "run", "--rm", "-i",
-#       "-v", "<repo-abs-path>:/ws:ro",
-#       "-v", "<repo-abs-path>/runs:/ws/runs",
-#       "cvehunt-static", "mcp" ] } }
-# /ws is the workspace (read-only); /ws/runs is re-mounted read-write so
-# reports land under the run's tools/agent directory. Enable per run
-# (docker daemon up) — the MCP tools appear to agents only when enabled.
+#   "mcp": { "static-tools": { "type": "local", "enabled": true,
+#     "command": [ "scripts/mcp_static.sh" ] } }
+# scripts/mcp_static.sh resolves the mounts relative to the repo and
+# degrades gracefully: daemon or image missing -> an idle stub keeps the
+# connection clean with zero tools (no error noise, nothing to toggle).
 # The stage-1 lane stays orchestrator-owned and agent-free; these MCP
 # tools serve interactive variant analysis (kb/craft.md) and need the
 # network for semgrep registry configs (documented in lab/README.md).
