@@ -30,6 +30,7 @@ Design docs: `ARCHITECTURE.md` (v0.3). Authority chain on divergence: `kb/pipeli
 - `journal.md`, `disclosure-registry.md`, `vulnerability-disclosure.md` — operator logs and disclosure methodology with vendor answers, embargo and submission state
 - `kb/targets/` — per-target CVE-history packs (regenerable via `kb/fetch-history.py`)
 - `secrets/`, API keys, `.opencode/opencode.jsonc` — machine-local provider configuration
+- `docs-local/` — operator-local operational notes (budget windows, privacy policy)
 
 ## Git workflow
 

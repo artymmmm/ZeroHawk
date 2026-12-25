@@ -36,3 +36,6 @@ kb/osv-cache/
 
 # Machine-local prose-editing skill (not part of the pipeline)
 .opencode/skills/unslop/
+
+# Operator-local operational notes (budget windows, privacy policy)
+docs-local/
