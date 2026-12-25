@@ -57,10 +57,12 @@ MCP wiring (machine-local `.opencode/opencode.jsonc`):
 
 - The workspace mounts read-only; `runs/` re-mounts read-write so reports
   land under `runs/<run>/tools/agent/`.
-- Keep `enabled: false` by default and flip it per run: the MCP tools are
-  for interactive variant analysis (analyst/patcher per `kb/craft.md`),
-  NOT a replacement for the stage-1 lane, which stays orchestrator-owned
-  and agent-free.
+- Leave `enabled: true` — no manual toggling. When the docker daemon is
+  down or the image is not built yet, the server simply fails to start
+  and the agents work without the scan tools; the stage-1 lane is a
+  separate orchestrator-owned step (`lab/run_lane.sh`) and does not
+  depend on this flag. Set `enabled: false` only to hide the tools
+  entirely.
 - Run the lane itself inside the container with
   `bash lab/run_lane.sh <target> <run_dir>` (same artifacts as a host
   run); add `--network-for-semgrep` when a registry config (`p/...`) is
