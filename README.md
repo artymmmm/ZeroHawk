@@ -36,7 +36,8 @@ Inspired by OpenAI's *"A thousand fewer paths to root"* conveyor and [Capital On
 | --- | --- |
 | `.opencode/agents/` | stage subagent contracts (9 agents) |
 | `.opencode/commands/` | orchestrator entry points: `/hunt`, `/status`, `/critic`, `/report`, `/patch`, `/validate`, `/intake`, `/scout`, `/exploit` |
-| `kb/` | pipeline contract (authority), stack profiles, per-stack playbooks (`kb/stacks/`), craft playbook, product classification, tool-lane scripts, CVSS calculator, report template |
+| `kb/` | pipeline contract (authority), stack profiles, per-stack playbooks (`kb/stacks/`), craft playbook, product classification, report template |
+| `scripts/` | orchestrator tooling: tool-lane runner, consolidation, CVSS calculator, target history fetchers, lane installer |
 | `lab/` | Docker sandbox rigs per target stack + `sandbox.sh` (network off) |
 | `AGENTS.md` | working rules for agents in this repository |
 
@@ -59,7 +60,7 @@ docker build -t cvehunt-toolbox lab/                        # dynamic/exploit ki
 /hunt <path-to-target-checkout>
 
 # host-side lane alternative (runs without docker, installs the tools locally):
-bash kb/bootstrap_tools.sh
+bash scripts/bootstrap_tools.sh
 ```
 
 ## License

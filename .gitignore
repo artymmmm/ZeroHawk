@@ -9,7 +9,7 @@
 /disclosure-registry.md
 /vulnerability-disclosure.md
 
-# Per-target CVE-history packs (regenerable via kb/fetch-history.py)
+# Per-target CVE-history packs (regenerable via scripts/fetch-history.py)
 /kb/targets/
 
 # macOS noise
@@ -26,7 +26,7 @@ __pycache__/
 secrets/
 .opencode/opencode.jsonc
 
-# OSV bulk CVE cache (regenerable via kb/osv_bulk.py pull)
+# OSV bulk CVE cache (regenerable via scripts/osv_bulk.py pull)
 kb/osv-cache/
 
 # Machine-local prose-editing skill (not part of the pipeline)

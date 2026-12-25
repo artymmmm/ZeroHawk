@@ -51,9 +51,9 @@ RUN composer global require --quiet phpstan/phpstan \
 RUN npm install -g --silent eslint
 
 # pipeline lane scripts (agent-free stage 1, driven via lab/run_lane.sh)
-COPY kb/tool_prepass.py kb/consolidate_tools.py /opt/kb/
+COPY scripts/tool_prepass.py scripts/consolidate_tools.py /opt/kb/
 COPY lab/mcp_static_server.py /opt/mcp/mcp_static_server.py
-RUN printf '#!/bin/sh\nexec python3 /opt/kb/tool_prepass.py "$@"\n' > /usr/local/bin/lane \
+RUN printf '#!/bin/sh\nexec python3 /opt/scripts/tool_prepass.py "$@"\n' > /usr/local/bin/lane \
     && printf '#!/bin/sh\nexec python3 /opt/mcp/mcp_static_server.py\n' > /usr/local/bin/mcp \
     && chmod +x /usr/local/bin/lane /usr/local/bin/mcp
 

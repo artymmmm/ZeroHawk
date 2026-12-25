@@ -40,7 +40,7 @@ Screening rules (before spending a run):
   same-day freshness, release cadence, active branches/version lines. Legacy
   monoliths can have enormous commit counts; scout by churn/endpoint families,
   not by file count alone.
-- **History**: `kb/fetch-history.py <product> --osv Packagist <vendor/package>`
+- **History**: `scripts/fetch-history.py <product> --osv Packagist <vendor/package>`
   plus NVD CPE-filtered records (`cpe:2.3:a:<vendor>:<product>`) — keyword
   search pollutes results with third-party plugins/apps. GHSA/OSV coverage for
   Packagist is uneven; NVD + repo security advisories + release notes close

@@ -2,7 +2,7 @@
 """Per-target knowledge pack: CVE history from NVD (+ OSV for package ecosystems).
 
 Usage:
-  kb/fetch-history.py <product name for the NVD keyword> [--from YYYY-MM-DD] [--osv <ecosystem> <package>] > kb/targets/<slug>.md
+  scripts/fetch-history.py <product name for the NVD keyword> [--from YYYY-MM-DD] [--osv <ecosystem> <package>] > kb/targets/<slug>.md
 
 --from enables windowed mode: NVD returns pubStartDate..pubEndDate only in
 chunks <=120 days, so queries go window by window and the results are merged

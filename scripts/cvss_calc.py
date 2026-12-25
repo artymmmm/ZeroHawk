@@ -2,13 +2,13 @@
 """CVSS calculator/verifier for 3.1 and 4.0 (wraps the pypi `cvss` lib; pip3 install --user cvss).
 
 Usage:
-  kb/cvss_calc.py "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
-  kb/cvss_calc.py "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+  scripts/cvss_calc.py "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H"
+  scripts/cvss_calc.py "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
       -> base (+ subscores for 3.1)
-  kb/cvss_calc.py "<vector>" --verify 8.1
+  scripts/cvss_calc.py "<vector>" --verify 8.1
       -> PASS (exit 0) / FAIL (exit 1) — used at orchestrator gate + critic
          adjudication to check the body's vector against the claimed base.
-  kb/cvss_calc.py --selftest
+  scripts/cvss_calc.py --selftest
       -> asserts the run-settled precedent values.
 
 Contract notes (kb/pipeline-contract.md): bodies SHOW the vector and the

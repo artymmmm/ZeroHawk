@@ -5,7 +5,7 @@ This is pipeline step 1 (between intake and scout) — see ARCHITECTURE.md §2.4
 No subagent decides whether tools run: the orchestrator executes this script
 directly, so tool coverage never depends on agent behavior.
 
-Usage: python3 kb/tool_prepass.py <target-path> <run-dir>
+Usage: python3 scripts/tool_prepass.py <target-path> <run-dir>
 
 Output:
   RUN_DIR/tools/<tool>-report.<fmt>   raw tool report, untouched
@@ -19,7 +19,7 @@ Status semantics: "ran" = the tool executed and produced a parseable report
 "not-installed" / "skipped" = the stack marker exists but the tool or its
 prerequisite (e.g. compile_commands.json) is absent.
 
-Roles after consolidation (kb/consolidate_tools.py): candidate-generators are
+Roles after consolidation (scripts/consolidate_tools.py): candidate-generators are
 semgrep (p/security-audit), ruff S-rules, cppcheck errors, golangci-lint
 gosec, clang-tidy security/cert checks; phpstan/eslint/pmd/non-S ruff are
 falsification aids for analyst/triage, not candidate sources.

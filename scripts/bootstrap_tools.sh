@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bootstrap_tools.sh — one-bundle installer for the stage-1 tool lane.
 #
-# Installs every static-analysis tool kb/tool_prepass.py can drive:
+# Installs every static-analysis tool scripts/tool_prepass.py can drive:
 #   semgrep, ruff, golangci-lint, cppcheck, clang-tidy, phpstan, eslint, pmd
 #
 # Idempotent: skips what is already present. Honest at the end: prints the
@@ -14,8 +14,8 @@
 # binaries into ~/.local/bin (golangci-lint, pmd).
 #
 # Usage:
-#   bash kb/bootstrap_tools.sh            # install everything missing
-#   bash kb/bootstrap_tools.sh --check    # only print the status table
+#   bash scripts/bootstrap_tools.sh            # install everything missing
+#   bash scripts/bootstrap_tools.sh --check    # only print the status table
 
 set -u -o pipefail
 
@@ -155,7 +155,7 @@ if [ "$CHECK" -eq 0 ]; then
 fi
 
 echo
-say "Tool lane readiness (statuses mirror kb/tool_prepass.py):"
+say "Tool lane readiness (statuses mirror scripts/tool_prepass.py):"
 for t in $TOOLS; do
     if have "$t"; then
         say "  installed       $t -> $(command -v "$t")"

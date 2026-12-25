@@ -1,6 +1,6 @@
 # Disclosure report template (v2.1 — 2026-12-18)
 
-v2.1: Severity section = vector + `kb/cvss_calc.py`-computed base (hand-math
+v2.1: Severity section = vector + `scripts/cvss_calc.py`-computed base (hand-math
 breakdowns dropped per user decision; verify with `--verify` before send).
 The vector is CVSS 3.1 or 4.0 per the vendor's own scoring; the tool
 auto-detects the prefix (for 4.0 it prints base + severity). For v4 targets
@@ -48,7 +48,7 @@ Body heading map:
 ```
 
 Each fact appears exactly once. Every score is stated as the vector plus the base
-score computed by `kb/cvss_calc.py` (spec-correct, round up to one decimal) — no
+score computed by `scripts/cvss_calc.py` (spec-correct, round up to one decimal) — no
 hand-multiplied breakdowns in the body; the maintainer re-derives with their own
 calculator if they wish. Vector prefix follows the vendor's scoring: `CVSS:3.1/...`
 or `CVSS:4.0/...` (the tool auto-detects; for v4 use the vendor's PR convention
@@ -101,8 +101,8 @@ stacks, no bullet fragmentation where prose reads better.
   separate sentence (or a colon) for cause/result. Do not use " — " as a
   separator inside prose or table cells; split the sentence instead.
 - No unicode arrows (→, ⇒): write "->" in plain ASCII.
-- `kb/lint_report.py` enforces the style rules above.
-  `kb/lint_report.py` enforces both.
+- `scripts/lint_report.py` enforces the style rules above.
+  `scripts/lint_report.py` enforces both.
 - No hunt-stage jargon either (2026-12-19 rule, after "Legs"/"leg 1..5" leaked into
   three shipped drafts): leg/legs/Per-leg, falsifier/falsification record, drain(ed),
   triage, wave, gate, verdict vocabulary (reproduced / not-reproduced / PROVEN /
@@ -112,16 +112,16 @@ stacks, no bullet fragmentation where prose reads better.
   "an unauthenticated guest"; triage -> verification. Sanctioned by this template
   and exempt: stand, pinned, seeded (§1, §4 use them). Proper nouns from the
   executed run (seeded page names such as `F302.LegB`) stay verbatim — they are
-  identifiers the transcripts reference, not vocabulary. `kb/lint_report.py`
+  identifiers the transcripts reference, not vocabulary. `scripts/lint_report.py`
   enforces the list.
 - Fences (diffs, payloads) are verbatim; prose hygiene never edits inside a fence.
 
 ## 6. Honesty invariants (unchanged from v1)
 
 1. One advisory per distinct root/class — do not merge classes into a batch.
-2. CVSS is a draft: present the vector with the `kb/cvss_calc.py`-computed base as a
+2. CVSS is a draft: present the vector with the `scripts/cvss_calc.py`-computed base as a
    suggestion; the maintainer owns the final vector. Verify before sending:
-   `python3 kb/cvss_calc.py "<vector>" --verify <score in body>` must PASS.
+   `python3 scripts/cvss_calc.py "<vector>" --verify <score in body>` must PASS.
 3. Dedup honesty: name related/prior records explicitly.
 4. Vendor-facing text is EN regardless of the pipeline language policy.
 5. Embargo window comes from the target's security policy (a project wiki may set:
@@ -143,7 +143,7 @@ Full details, PoC and a stopgap patch are in the attached private advisory
 
 After writing a report, before it goes out:
 
-1. `python3 kb/lint_report.py <report.md>` — must report 0 violations.
+1. `python3 scripts/lint_report.py <report.md>` — must report 0 violations.
 2. Run the unslop skill scanners on the text:
    `python3 .opencode/skills/unslop/scripts/banned_phrase_scan.py < report.md`
    `python3 .opencode/skills/unslop/scripts/structure_scan.py < report.md`

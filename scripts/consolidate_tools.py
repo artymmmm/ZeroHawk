@@ -6,10 +6,10 @@ Run by the ORCHESTRATOR after all analyst runs close, before the step-5 gate.
 No subagent involved: parsing, the security-relevance screen and the cross-ref
 are mechanical; only the follow-up card filing is an orchestrator decision.
 
-Usage: python3 kb/consolidate_tools.py <run-dir>
+Usage: python3 scripts/consolidate_tools.py <run-dir>
 
 Reads:
-  RUN_DIR/tools/*-report.*   raw reports from kb/tool_prepass.py (step 0.5)
+  RUN_DIR/tools/*-report.*   raw reports from scripts/tool_prepass.py (step 0.5)
   RUN_DIR/findings.jsonl     analyst registry
 
 Writes:
@@ -156,7 +156,7 @@ def main():
     run_dir = Path(sys.argv[1]).resolve()
     tools_dir = run_dir / "tools"
     if not tools_dir.is_dir():
-        print("no tools/ directory — run kb/tool_prepass.py first (step 0.5)")
+        print("no tools/ directory — run scripts/tool_prepass.py first (step 0.5)")
         sys.exit(1)
 
     registry = load_findings(run_dir)

@@ -46,7 +46,7 @@ Screening rules (before spending a run):
 - **History**: NVD CPE-filtered records (`cpe:2.3:a:<vendor>:<product>`) +
   the project's own security page (many Java vendors run their own advisory
   page + JIRA issue tracker: XWiki `security.xwiki.org` + `XWIKI-NNNN`,
-  Jenkins advisories, Apache OFBiz) + `kb/fetch-history.py <product> --osv
+  Jenkins advisories, Apache OFBiz) + `scripts/fetch-history.py <product> --osv
   Maven <group:artifact>` for library targets. Record the advisory path:
   GitHub CNA, vendor-reserved CVEs (Apache/Jenkins/XWiki reserve their own),
   or MITRE. NVD lags badly on CNA-fast vendors — count by CVE-ID year, not

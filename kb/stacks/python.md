@@ -29,7 +29,7 @@ Screening rules (before spending a run):
 - **Pressing metrics** (same rubric as C): commits/6mo, security-ish commit
   fraction (grep `secur|cve|xss|inject|traversal|sanitiz|escap|ssrf|rce|vuln|auth|csrf|hardening`),
   same-day freshness, release cadence.
-- **History**: `kb/fetch-history.py <product> --osv PyPI <package>` — OSV/GHSA
+- **History**: `scripts/fetch-history.py <product> --osv PyPI <package>` — OSV/GHSA
   coverage is better than NVD for pip; recent GHSA clusters = fix
   neighborhoods to variant-hunt.
 - **Advisory culture**: SECURITY.md present, publishes GHSAs (GitHub CNA

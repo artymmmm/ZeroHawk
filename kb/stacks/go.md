@@ -40,7 +40,7 @@ Screening rules (before spending a run):
   `secur|cve|xss|inject|traversal|ssrf|rce|csrf|bypass|authz|permission|sanitiz|escap|vuln|hardening`),
   same-day freshness, release cadence, maintained major branches.
 - **History**: NVD CPE-filtered (`cpe:2.3:a:<vendor>:<product>`) + repo
-  GHSA advisories + `kb/fetch-history.py <product> --osv Go <module-path>`
+  GHSA advisories + `scripts/fetch-history.py <product> --osv Go <module-path>`
   (module path = `go.mod` first line). Note the
   advisory path: GitHub CNA typical; large projects may run own CNAs;
   grafana = heavy historical competition (2021 path-traversal era was

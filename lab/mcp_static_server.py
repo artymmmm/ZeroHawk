@@ -3,7 +3,7 @@
 
 Runs inside the cvehunt-static container (lab/Dockerfile.static). The
 stage-1 tool lane stays orchestrator-owned and agent-free
-(kb/tool_prepass.py); these tools exist for the INTERACTIVE work the
+(scripts/tool_prepass.py); these tools exist for the INTERACTIVE work the
 craft playbook already prescribes: targeted and variant scans by the
 analyst and patcher (root-cause pattern -> all occurrences), spot
 falsification checks by triage.

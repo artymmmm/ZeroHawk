@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lint vendor-facing advisory bodies for banned report language (kb/report-template.md v2, section 5).
 
-Usage: python3 kb/lint_report.py runs/<run>/reports/F-*-report.md
+Usage: python3 scripts/lint_report.py runs/<run>/reports/F-*-report.md
 Exit code 1 if any violation. Fences (diff/payload blocks) are stripped before scanning.
 """
 import re

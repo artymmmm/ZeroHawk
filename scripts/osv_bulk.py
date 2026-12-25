@@ -6,8 +6,8 @@ instead of NVD API chunking (40s+ per project without a key), download the
 OSV all.zip per ecosystem once and scan locally.
 
 Usage:
-  python3 kb/osv_bulk.py pull Go npm PyPI Maven Packagist   # download/refresh cache
-  python3 kb/osv_bulk.py scan PyPI py7zr [--ge8]            # CVE list for one package
+  python3 scripts/osv_bulk.py pull Go npm PyPI Maven Packagist   # download/refresh cache
+  python3 scripts/osv_bulk.py scan PyPI py7zr [--ge8]            # CVE list for one package
 
 Cache: kb/osv-cache/<ecosystem>/ (gitignored, regenerable).
 Scan output per record: base-score | id (CVE aliases) | fixed | modified.
@@ -51,7 +51,7 @@ def pull(ecosystems):
 
 
 def _base_score(vector):
-    """Base score via kb/cvss_calc (single scoring authority). None if unparsable."""
+    """Base score via scripts/cvss_calc (single scoring authority). None if unparsable."""
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import cvss_calc

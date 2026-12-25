@@ -38,7 +38,7 @@ Screening rules (before spending a run):
 - **Pressing metrics**: commits/6mo, security-ish commit fraction (grep
   `overflow|oob|uaf|use-after-free|double-free|heap|buffer|integer|truncat|cast|sanitiz|fuzz|crash|segfault|vuln|hardening`),
   same-day freshness, release cadence.
-- **History**: `kb/fetch-history.py <product>` + OSV; parser CVE density in
+- **History**: `scripts/fetch-history.py <product>` + OSV; parser CVE density in
   the target's class (same format family) is the best predictor; check KEV.
 - **Build reality**: does the project document a sanitizer or fuzzing build?
   If yes, triage reuses it; if no, the harness is written by triage (§5).

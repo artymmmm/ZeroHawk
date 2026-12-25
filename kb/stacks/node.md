@@ -40,7 +40,7 @@ Screening rules (before spending a run):
   `secur|cve|xss|inject|traversal|ssrf|rce|csrf|bypass|authz|prototype|sanitize|escape|vuln`),
   same-day freshness, release cadence, supported major versions.
 - **History**: NVD CPE-filtered (`cpe:2.3:a:<vendor>:<product>`) + repo
-  GHSA advisories + `kb/fetch-history.py <product> --osv npm <package>`.
+  GHSA advisories + `scripts/fetch-history.py <product> --osv npm <package>`.
   npm/GHSA coverage is good; note whether the project is its own CNA
   (GitHub CNA typical) and credit share.
 - **Runtime reality**: check the shipped artifact (docker image vs npm
