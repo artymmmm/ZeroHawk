@@ -51,7 +51,7 @@ git clone https://github.com/artymmmm/ZeroHawk.git && cd ZeroHawk
 # configure your model providers in .opencode/opencode.jsonc (machine-local, not committed)
 # bind per-agent models there too: agents.<name>.model — the agent cards ship without model bindings
 # optional, for the tool lane (stage 1):
-pip install semgrep && brew install ruff golangci-lint cppcheck
+bash kb/bootstrap_tools.sh   # installs all 8 lane tools; --check previews without installing
 
 # in an OpenCode session inside this directory:
 /hunt <path-to-target-checkout>
