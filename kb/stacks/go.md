@@ -13,7 +13,7 @@ into `runs/<run>/kb.md`.
 
 Four shapes, ranked by expected yield for CVSS 3.1 >= 8.0:
 
-1. **Self-hosted network service** (gitea/forgejo, minio, traefik/caddy,
+1. **Self-hosted network service** (forgejo/caddy,
    harbor, grafana class) — highest yield: large REST API surfaces with
    per-object authz (IDOR), SSRF-by-feature (webhooks, mirror sync, proxy
    pass, remote pull/import ARE product features), file upload/storage into
@@ -33,7 +33,7 @@ Screening rules (before spending a run):
 
 - **Bug bounty check**: SECURITY.md pointing to HackerOne (hashicorp
   pattern), Bugcrowd, or huntr → skip. No-BB with public security email
-  (gitea, minio, traefik, harbor) is the lane.
+  (forgejo, caddy, harbor) is the lane.
 - **Bot saturation check**: `.github/workflows/` with codeql/semgrep/snyk →
   demote; golangci-lint/staticcheck/vet are lint — note, don't auto-skip.
 - **Pressing metrics**: commits/6mo, security-ish commit fraction (grep
@@ -41,12 +41,12 @@ Screening rules (before spending a run):
   same-day freshness, release cadence, maintained major branches.
 - **History**: NVD CPE-filtered (`cpe:2.3:a:<vendor>:<product>`) + repo
   GHSA advisories + `kb/fetch-history.py <product> --osv Go <module-path>`
-  (module path = `go.mod` first line, e.g. `go.gitea.io/gitea`). Note the
-  advisory path: GitHub CNA typical; gitea/forgejo reserve own CVEs;
+  (module path = `go.mod` first line). Note the
+  advisory path: GitHub CNA typical; large projects may run own CNAs;
   grafana = heavy historical competition (2021 path-traversal era was
   swarmed) — price competition honestly.
-- **Branch reality**: check which major branches receive fixes (gitea
-  backports to 1.x lines; harbor to 2.x), pin the latest patch of the
+- **Branch reality**: check which major branches receive fixes (some
+  backport to old 1.x lines, others only to the current major), pin the latest patch of the
   newest maintained line.
 
 ## 1. Pinning and "fixed at pin"
@@ -63,7 +63,7 @@ revalidation.
 
 Record in `target.json`: Go toolchain, image digest, DB engine, run
 procedure, whether the vendor image has a default install wizard reachable
-pre-auth (gitea-class) — the pristine-window rule from a precedent run
+pre-auth (install-wizard class) — the pristine-window rule from a precedent run
 applies.
 
 ## 2. Entry-point → class map
@@ -74,7 +74,7 @@ applies.
 | Web routes + middleware chain | session checks at UI level but not the state-changing endpoint; middleware registration order; wildcard route patterns swallowing auth (`/api/*` vs `/api/admin/*` mismatches) |
 | SSRF-by-feature surfaces (webhooks, mirror sync, remote import/pull, proxy pass, migration from URL) | URL from request → outbound `http.Client`: scheme allowlist absence, redirect following (default 10 hops), DNS rebinding (no custom DialContext), internal admin pages, cloud metadata; **stored webhook fires with server's privileges** |
 | Helper-binary integration (git plumbing, docker CLI, ssh, archive tools) | ARGUMENT injection: user data as argv element (`git -c`, `--upload-pack`, `--config`, credential helper paths, `ssh -o`); wrappers that DO assemble `sh -c` |
-| File upload/storage (local, minio/S3 backends) | filename traversal in local storage layout, storage key from user data, content-type trust, multipart without size caps; serving back user-stored keys (`http.ServeFile`/`ServeContent`) |
+| File upload/storage (local, S3-compatible backends) | filename traversal in local storage layout, storage key from user data, content-type trust, multipart without size caps; serving back user-stored keys (`http.ServeFile`/`ServeContent`) |
 | Auth/session/token (gorilla/sessions, golang-jwt, API tokens) | `math/rand`-generated tokens (predictable), JWT alg confusion (RS↔HS), missing `exp`/`aud` checks, session fixation, API-token auth skipping 2FA/permission checks the web path enforces |
 | Admin/install/upgrade endpoints | install wizard reachable pre-auth on fresh deploys (pristine-window class), admin-only routes missing the admin check, upgrade actions without CSRF |
 | SQL layer (database/sql, xorm, gorm) | identifier injection in ORDER BY/sort/column params (not bindable), `fmt.Sprintf` query assembly, raw-query escape hatches (`.Raw`, `.Exec`, `gorm.Expr`) |
@@ -158,7 +158,7 @@ and the auth boundary.
 ## 5. Sandbox and artifact contracts per class
 
 Sandbox: vendor's official docker image at the pin tag (matches users —
-`gitea/gitea:<tag>`, `minio/minio`, `go Harbor registry image`), else build
+`<org>/<repo>:<tag>` from the project's registry), else build
 from tag with the go.mod toolchain. DB as the default distribution requires
 (sqlite built-in is fine when that's the shipped default; mysql/postgres
 for prod-parity claims). Seed an own stand with users of each role

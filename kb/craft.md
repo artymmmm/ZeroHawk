@@ -35,10 +35,10 @@ Selected 2026-12-14 from capitalone/VulnHunter (Apache-2.0, free to reuse) and G
 3. **Capability filter.** State not "vulnerable code" but what the actor gets: primitive (OOB write of N bytes, UAF on object X) → impact (code execution? disclosure? DoS?). A primitive without a path is not a candidate; an impact without a primitive is not a candidate.
 4. **RED-GREEN patch discipline.** Exploit demo → failing security test on the PoC (**RED**) → minimal patch (**GREEN**) → test green, PoC blocked, regression tests still pass. The test stays in the patch artifacts.
 5. **Independent remediation verification.** The patch is verified by a separate read-only agent (`fixverify`), not the patch author: the PoC must break on the patched copy, regressions must be absent.
-6. **Ground-truth calibration.** Any funnel change (new model, prompt, prompt language) is measured on a corpus of known bugs before a live run: pre-fix commit + known PoC, F-901 pattern (libxls xls_getCSS). On-duty corpus: libxls 34c7cc6, wavpack fix commits Jun–Dec 2026.
-7. **Reuse of the target's OSS-Fuzz assets.** Project in oss-fuzz → harness, dictionary, seed corpus and regression set are reused in triage instead of a custom harness; **TSAN build of their harness** — a race detector that oss-fuzz lacks; harness gaps (NULL arguments to readers, uncovered modes such as .wvc) — priority analyst zones; public oss-fuzz issues — dedupe at report.
+6. **Ground-truth calibration.** Any funnel change (new model, prompt, prompt language) is measured on a corpus of known bugs before a live run: pre-fix commit + known PoC per corpus entry. The on-duty corpus (commits, CVE classes, calibration recipes) lives in operator-local notes.
+7. **Reuse of the target's OSS-Fuzz assets.** Project in oss-fuzz → harness, dictionary, seed corpus and regression set are reused in triage instead of a custom harness; **TSAN build of their harness** — a race detector that oss-fuzz lacks; harness gaps (NULL arguments to readers, uncovered format modes) — priority analyst zones; public oss-fuzz issues — dedupe at report.
 
-### Impact escalation pass (pipeline-wide, added 2026-12-14 after the wavpack F-202 lesson)
+### Impact escalation pass (pipeline-wide, added 2026-12-14 after a precedent-run lesson)
 
 After a finding reproduces, the orchestrator runs an explicit escalation assessment before patching/reporting. Checklist:
 
@@ -46,7 +46,7 @@ After a finding reproduces, the orchestrator runs an explicit escalation assessm
 2. **Attacker-controlled bytes**: does attacker data sit at the corruption site? Content control is what separates reportable corruption from noise.
 3. **Repeatability**: can the trigger fire often enough (repeated API calls, batch flows) to build a stable primitive?
 4. **Word-size divergence**: a uint32 wrap that is mere DoS on 64-bit can be a heap OOB write on 32-bit; a matrix of real 32-bit consumers multiplies impact.
-5. **One-root-many-impacts**: enumerate sibling paths of the same root cause (read-path vs modify-path) — a DoS root often hides a corruption sibling (wavpack F-416/F-401 pattern: one uncapped item_count yielded both a CPU bomb and an int32 overflow).
+5. **One-root-many-impacts**: enumerate sibling paths of the same root cause (read-path vs modify-path) — a DoS root often hides a corruption sibling (precedent pattern: one uncapped count field yielded both a CPU bomb and an int32 overflow).
 6. **Permission-model differential**: the same exploit under the most restrictive role that still reaches the primitive; record denied legitimate route vs allowed vulnerable route. No-op if the product has no role model.
 7. **Honesty rule**: exhaustion without a corruption primitive stays a DoS report. Forcing an RCE narrative onto availability bugs burns maintainer credibility for the whole report.
 

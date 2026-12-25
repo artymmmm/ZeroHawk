@@ -7,7 +7,7 @@ auto-detects the prefix (for 4.0 it prints base + severity). For v4 targets
 follow the vendor's PR convention (e.g. GLPI: unauth PR:N, simplified
 interface/Self-Service PR:L, standard interface PR:H).
 
-Replaces the wavpack-era envelope+card layout. The unit of disclosure is one GitHub
+Replaces the earlier envelope+card layout. The unit of disclosure is one GitHub
 private security advisory per finding (GitHub is a CNA: the maintainer publishes the
 advisory and GitHub assigns the CVE). Reference structure: `runs/pypdf-*/disclosure/`.
 

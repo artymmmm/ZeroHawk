@@ -141,20 +141,16 @@ candidate → reproduced → impact-gate(step 6) → memory-corruption | code-ex
 
 The orchestrator (main session) is the only one that spawns subagents. Parallelism limits: analyst ≤ 4, triage ≤ 3, exploitdev ≤ 2 (the most expensive stage), critic ≤ 3, consolidator ≤ 1 (the only writer of the F-9NN block); critics using the container — strictly one at a time. A follow-up to a child session — a repeated `subagent` call with the same `sessionID`; check status via the API (`GET /api/session/{id}`) and artifacts in `runs/`, not via the TUI. Per-agent model bindings are machine-local: set them in `.opencode/opencode.jsonc` under `agents.<name>.model` (they merge with the agent cards, which ship without bindings); the table fixes the tier policy, not the provider.
 
-¹ The strong tier — your own pay-as-you-go API key (does not spend the subscription allowance). Volume stages are scheduled outside provider peak windows where applicable.
-² The main consumer of the subscription allowance. On exhaustion — do not degrade: switch to the strongest model available on your own key. Flash-first is confirmed: a corruption run on flash closed a wrap→OOB write with byte verification.
+¹ The strong tier — your own pay-as-you-go API key. Volume stages are scheduled outside provider peak windows where applicable.
+² On exhaustion or rate limits — do not degrade: switch to the strongest model available on your own key. Flash-first is confirmed: a corruption run on flash closed a wrap→OOB write with byte verification.
 ³ The cheap tier: a free large-context model; smoke-test reasoning and tool-calls before its first combat use. Weak spot — long autonomous loops, so it is not assigned to triage/exploitdev.
 
-### 5.1 Subscription budget
+### 5.1 Model allocation and provider discipline
 
-1. **Budget check before a stage** — via the provider usage endpoint; rolling ≥ 80% → pause until `resetsAt`, record it in `journal.md`.
-2. **Allocation:** cheap stages (intake, scout, patcher, fixverify, critic) — the free tier; volume stages (analyst, triage) — own pay-as-you-go keys; the subscription allowance goes almost entirely to exploitdev, flash-first (on flakes/deadlocks — the strongest available model).
-3. **Free-tier provider discipline:** smoke gate (curl 200 → launch immediately); up to 3 parallel in the off-peak window; first 403 → fall back to a solo queue; after a session dies, pause 2–3 min and resume with the saved progress; do not test the API in batches while agents are alive. "Empty completion" (a valid stream, zero tokens) on large inputs is treated with the resume protocol — artifacts on disk are intact.
-4. **Cost expectations:** with the item 2 allocation, most of the run budget goes to pay-as-you-go keys; the subscription allowance covers exploitdev only.
-5. **Privacy:** decide data retention per target. For a sensitive target (NDA): route all stages through zero-retention inference; own API keys only on public code.
-6. **Fallbacks on provider unavailability** — table footnotes of §5; check fallback availability before the run.
-
-The orchestrator records the allowance spend (`opencode.allowance`) in `journal.md` per stage.
+1. **Allocation:** cheap stages (intake, scout, patcher, fixverify, critic) — the free tier; volume stages (analyst, triage) — own pay-as-you-go keys; exploitdev — the subscription-tier model, flash-first (on flakes/deadlocks — the strongest available model).
+2. **Free-tier provider discipline:** smoke gate (curl 200 → launch immediately); up to 3 parallel in the off-peak window; first 403 → fall back to a solo queue; after a session dies, pause 2–3 min and resume with the saved progress; do not test the API in batches while agents are alive. "Empty completion" (a valid stream, zero tokens) on large inputs is treated with the resume protocol — artifacts on disk are intact.
+3. **Privacy:** decide data retention per target. For a sensitive target (NDA): route all stages through zero-retention inference; own API keys only on public code.
+4. **Fallbacks on provider unavailability** — table footnotes of §5; check fallback availability before the run.
 
 ### 5.2 Pipeline language
 

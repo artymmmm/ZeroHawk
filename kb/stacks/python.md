@@ -139,6 +139,6 @@ external hosts).
   heavy, same ~30-step stop rule.
 - **Patcher**: same minimal-patch discipline; regression test in pytest.
 - **Report**: GitHub Security Advisories private draft (same channel as the
-  libredwg route), auto-CVE via GitHub CNA; affected versions from git tags;
+  C-profile route), auto-CVE via GitHub CNA; affected versions from git tags;
   include the requirements/version pin in the advisory. PyPI users get the
   advisory via OSV/pip-audit automatically once published.
