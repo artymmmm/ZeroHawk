@@ -18,7 +18,7 @@ lab/sandbox.sh reset <run>               # reset to a clean snapshot
 
 ### Images are built by the orchestrator, agents bring up instances (2026-12-17 rule)
 
-- The target image is built **once by the orchestrator** (`lab/Dockerfile.<target>` → `cvehunt-<target>`, the context is a clean pin archive without `.git`), not by agents: parallel agent builds race for the build cache and drift apart. The orchestrator prepares the image after the analyst wave closes, before triage, and hands out per-instance recipes to the agents.
+- The target image is built **once by the orchestrator** (`lab/targets/Dockerfile.<target>` → `cvehunt-<target>`, the context is a clean pin archive without `.git`); per-target rigs live in `lab/targets/` — operator-local (gitignored), because naming a hunt target is operational information. Rig builds are not agent work: parallel agent builds race for the build cache and drift apart. The orchestrator prepares the image after the analyst wave closes, before triage, and hands out per-instance recipes to the agents.
 - The agent **does not run `docker build`**. Its instance is `lab/sandbox.sh up <run-slug> cvehunt-<target>` (container `cvehunt-<run-slug>`); each agent has its own slug, and fixture steps (service initialization, reset to pristine, etc.) are performed by the agent inside its own instance via `exec` as root, targeted.
 
 ## Backends

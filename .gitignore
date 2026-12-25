@@ -37,3 +37,6 @@ docs-local/
 
 # Operator-local tool shelf notes (stale stage numbers, aspirational list)
 /tools.md
+
+# Per-target hunt rigs: naming a hunt target is operational information
+/lab/targets/
