@@ -1,0 +1,61 @@
+# cvehunt-static: maximal static-analysis bundle + MCP server for agents.
+#
+# Build (from the repo root, ~10 min, once):
+#   docker build -f lab/Dockerfile.static -t cvehunt-static .
+#
+# Wire into OpenCode (machine-local .opencode/opencode.jsonc):
+#   "mcp": { "static-tools": { "type": "local", "enabled": false,
+#     "command": [ "docker", "run", "--rm", "-i",
+#       "-v", "<repo-abs-path>:/ws:ro",
+#       "-v", "<repo-abs-path>/runs:/ws/runs",
+#       "cvehunt-static", "mcp" ] } }
+# /ws is the workspace (read-only); /ws/runs is re-mounted read-write so
+# reports land under the run's tools/agent directory. Enable per run
+# (docker daemon up) — the MCP tools appear to agents only when enabled.
+# The stage-1 lane stays orchestrator-owned and agent-free; these MCP
+# tools serve interactive variant analysis (kb/craft.md) and need the
+# network for semgrep registry configs (documented in lab/README.md).
+#
+# Lane inside the container (orchestrator-owned, same artifacts as host):
+#   bash lab/run_lane.sh <target_path> <run_dir> [--network-for-semgrep]
+FROM debian:bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      cppcheck clang-tidy llvm curl ca-certificates unzip zip \
+      openjdk-17-jre-headless golang-go \
+      nodejs npm php-cli php-mbstring php-xml composer \
+      python3 python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip3 install --break-system-packages --quiet semgrep ruff mcp
+
+# golangci-lint (official installer, self-contained binary)
+RUN curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh \
+    | sh -s -- -b /usr/local/bin
+
+# pmd (binary zip, latest release)
+RUN VER=$(curl -s https://api.github.com/repos/pmd/pmd/releases/latest \
+      | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4) \
+    && curl -sL "https://github.com/pmd/pmd/releases/download/$VER/pmd-$VER-bin.zip" -o /tmp/pmd.zip \
+    && unzip -q /tmp/pmd.zip -d /opt \
+    && mv /opt/pmd-bin-* /opt/pmd \
+    && ln -s /opt/pmd/bin/pmd /usr/local/bin/pmd \
+    && rm /tmp/pmd.zip
+
+# phpstan (composer global, exposed on PATH)
+RUN composer global require --quiet phpstan/phpstan \
+    && ln -s /root/.composer/vendor/bin/phpstan /usr/local/bin/phpstan
+
+# eslint (global)
+RUN npm install -g --silent eslint
+
+# pipeline lane scripts (agent-free stage 1, driven via lab/run_lane.sh)
+COPY kb/tool_prepass.py kb/consolidate_tools.py /opt/kb/
+COPY lab/mcp_static_server.py /opt/mcp/mcp_static_server.py
+RUN printf '#!/bin/sh\nexec python3 /opt/kb/tool_prepass.py "$@"\n' > /usr/local/bin/lane \
+    && printf '#!/bin/sh\nexec python3 /opt/mcp/mcp_static_server.py\n' > /usr/local/bin/mcp \
+    && chmod +x /usr/local/bin/lane /usr/local/bin/mcp
+
+WORKDIR /ws
+CMD ["mcp"]

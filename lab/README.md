@@ -34,3 +34,33 @@ lab/sandbox.sh reset <run>               # reset to a clean snapshot
 3. `reset` before each new exploit experiment if the target changed state.
 4. The network is off by default (`CVE_SANDBOX_NET=none`); it is enabled only if it is part of the target's threat model.
 5. The sandbox infrastructure itself may contain vulnerabilities — check its components (QEMU, Docker, gVisor) before an offensive run; see the lesson from the original post.
+
+## Two bundles
+
+- `cvehunt-toolbox` (`Dockerfile`, this directory) — dynamic/exploit side:
+  build-essential + clang/llvm, valgrind, gdb, strace/ltrace, ripgrep/jq,
+  AFL++ (from source), pwntools/ropper, semgrep. Built once:
+  `docker build -t cvehunt-toolbox lab/`.
+- `cvehunt-static` (`Dockerfile.static`, build from the repo root:
+  `docker build -f lab/Dockerfile.static -t cvehunt-static .`) — the full
+  stage-1 static bundle (all eight lane tools across the six stacks) plus
+  an MCP server exposing whitelisted scan tools to agents.
+
+MCP wiring (machine-local `.opencode/opencode.jsonc`):
+
+    "mcp": { "static-tools": { "type": "local", "enabled": false,
+      "command": [ "docker", "run", "--rm", "-i",
+        "-v", "<repo>:/ws:ro", "-v", "<repo>/runs:/ws/runs",
+        "cvehunt-static", "mcp" ] } }
+
+- The workspace mounts read-only; `runs/` re-mounts read-write so reports
+  land under `runs/<run>/tools/agent/`.
+- Keep `enabled: false` by default and flip it per run: the MCP tools are
+  for interactive variant analysis (analyst/patcher per `kb/craft.md`),
+  NOT a replacement for the stage-1 lane, which stays orchestrator-owned
+  and agent-free.
+- Run the lane itself inside the container with
+  `bash lab/run_lane.sh <target> <run_dir>` (same artifacts as a host
+  run); add `--network-for-semgrep` when a registry config (`p/...`) is
+  used — the network is off by default and the semgrep registry is the
+  one documented exception.
