@@ -39,7 +39,9 @@ lab/sandbox.sh reset <run>               # reset to a clean snapshot
 
 - `cvehunt-toolbox` (`Dockerfile`, this directory) — dynamic/exploit side:
   build-essential + clang/llvm, valgrind, gdb, strace/ltrace, ripgrep/jq,
-  AFL++ (from source), pwntools/ropper, semgrep. Built once:
+  AFL++ (from source), pwntools/ropper, semgrep — plus the runtimes of all
+  six stacks (python3, node+npm, php-cli, go, JDK+maven), so
+  script/library targets of any stack reproduce in the same box. Built once:
   `docker build -t cvehunt-toolbox lab/`.
 - `cvehunt-static` (`Dockerfile.static`, build from the repo root:
   `docker build -f lab/Dockerfile.static -t cvehunt-static .`) — the full
@@ -64,3 +66,27 @@ MCP wiring (machine-local `.opencode/opencode.jsonc`):
   run); add `--network-for-semgrep` when a registry config (`p/...`) is
   used — the network is off by default and the semgrep registry is the
   one documented exception.
+
+## Universal toolbox: two-phase provisioning
+
+The target install pulls dependencies, while the sandbox network is off —
+so installation is a separate **provisioning phase, orchestrator-owned**
+(agents never build or install; they receive a ready instance and a recipe;
+builds stay out of agent hands because parallel agent builds race the
+docker build cache). Rig builds (`lab/targets/`) already bake dependencies
+at build time; for script/library targets without a service the toolbox
+provides a lighter path:
+
+1. **Provision** (network on):
+   `CVE_SANDBOX_NET=bridge sandbox.sh up <run> cvehunt-toolbox`
+   → `sandbox.sh push <run> <src> /work/target`
+   → `sandbox.sh exec <run> -u root -- pip install /work/target`
+   (per stack: `npm install -g`, `mvn -q package`, `go build`)
+   → `sandbox.sh commit <run> cvehunt-<run>-<target>:ready`
+2. **Analyze** (network off):
+   `sandbox.sh up <run> cvehunt-<run>-<target>:ready` — triage and
+   exploitdev work inside via `exec`/`push` as usual.
+
+Service targets (a running web server/daemon is part of the threat model)
+still get a per-target rig; the provisioning phase does not replace rigs,
+it covers the cases where only a runtime is needed.

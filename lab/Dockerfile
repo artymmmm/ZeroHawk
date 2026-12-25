@@ -7,6 +7,8 @@ FROM debian:bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential clang llvm clang-tidy cppcheck valgrind gdb \
       strace ltrace ripgrep jq file xxd \
+      nodejs npm php-cli php-mbstring php-xml \
+      golang-go default-jdk-headless maven \
       git curl python3 python3-pip unzip zip pkg-config \
       automake autoconf libtool make bsdextrautils \
     && rm -rf /var/lib/apt/lists/*

@@ -3,6 +3,11 @@
 # Usage:
 #   sandbox.sh up <run> <image>          — bring up a target instance
 #   sandbox.sh exec <run> -- <cmd...>    — run a command inside
+#   sandbox.sh push <run> <local> <remote> — copy a file into the instance
+#   sandbox.sh commit <run> <tag>        — snapshot the instance as an image
+#                                          (two-phase provisioning: provision
+#                                          with CVE_SANDBOX_NET=bridge, commit,
+#                                          then up the snapshot with net=none)
 #   sandbox.sh console <run>             — tail of logs/console
 #   sandbox.sh reset <run>               — reset to a clean state
 set -euo pipefail
@@ -27,7 +32,7 @@ if ! docker info >/dev/null 2>&1; then
   docker info >/dev/null 2>&1 || { echo "the daemon never came up — stage requires a human." >&2; exit 1; }
 fi
 
-[ $# -ge 2 ] || { echo "usage: sandbox.sh <up|exec|push|console|reset> <run> [args...]" >&2; exit 2; }
+[ $# -ge 2 ] || { echo "usage: sandbox.sh <up|exec|push|commit|console|reset> <run> [args...]" >&2; exit 2; }
 OP="$1"; RUN="$2"; shift 2
 
 case "$SANDBOX" in
@@ -55,6 +60,10 @@ docker)
       docker cp "$1" "$NAME:$2" ;;
     console)
       docker logs --tail 200 "$NAME" 2>&1 ;;
+    commit)
+      [ $# -ge 1 ] || { echo "usage: sandbox.sh commit <run> <tag>" >&2; exit 2; }
+      docker commit "$NAME" "$1" >/dev/null
+      echo "commit: $NAME -> $1" ;;
     reset)
       IMAGE="$(docker inspect -f '{{.Config.Image}}' "$NAME" 2>/dev/null || true)"
       [ -n "$IMAGE" ] || { echo "reset: instance $NAME not found" >&2; exit 1; }
