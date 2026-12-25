@@ -147,7 +147,7 @@ The orchestrator (main session) is the only one that spawns subagents. Paralleli
 
 ### 5.1 Subscription budget
 
-1. **Budget check before a stage** — via `/budget`; rolling ≥ 80% → pause until `resetsAt`, record it in `journal.md`.
+1. **Budget check before a stage** — via the provider usage endpoint; rolling ≥ 80% → pause until `resetsAt`, record it in `journal.md`.
 2. **Allocation:** cheap stages (intake, scout, patcher, fixverify, critic) — the free tier; volume stages (analyst, triage) — own pay-as-you-go keys; the subscription allowance goes almost entirely to exploitdev, flash-first (on flakes/deadlocks — the strongest available model).
 3. **Free-tier provider discipline:** smoke gate (curl 200 → launch immediately); up to 3 parallel in the off-peak window; first 403 → fall back to a solo queue; after a session dies, pause 2–3 min and resume with the saved progress; do not test the API in batches while agents are alive. "Empty completion" (a valid stream, zero tokens) on large inputs is treated with the resume protocol — artifacts on disk are intact.
 4. **Cost expectations:** with the item 2 allocation, most of the run budget goes to pay-as-you-go keys; the subscription allowance covers exploitdev only.
@@ -187,5 +187,4 @@ The contract — `lab/README.md`, the default implementation `lab/sandbox.sh` (D
 /critic [F-NNN|all]                # steps 9/10/15/16: individual and common critics
 /patch [F-NNN]                     # step 12: minimal patch + RED-GREEN
 /status                            # funnel across runs
-/budget                            # remaining opencode go limits
 ```

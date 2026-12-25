@@ -44,7 +44,7 @@ Inspired by OpenAI's *"A thousand fewer paths to root"* conveyor and [Capital On
 | Path | Contents |
 | --- | --- |
 | `.opencode/agents/` | stage subagent contracts (9 agents) |
-| `.opencode/commands/` | orchestrator entry points: `/hunt`, `/status`, `/critic`, `/report`, `/patch`, `/validate`, `/intake`, `/scout`, `/exploit`, `/budget` |
+| `.opencode/commands/` | orchestrator entry points: `/hunt`, `/status`, `/critic`, `/report`, `/patch`, `/validate`, `/intake`, `/scout`, `/exploit` |
 | `kb/` | pipeline contract (authority), stack profiles, per-stack playbooks (`kb/stacks/`), craft playbook, product classification, tool-lane scripts, CVSS calculator, report template |
 | `lab/` | Docker sandbox rigs per target stack + `sandbox.sh` (network off) |
 | `AGENTS.md` | working rules for agents in this repository |

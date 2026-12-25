@@ -8,7 +8,7 @@ Design docs: `ARCHITECTURE.md` (v0.3). Authority chain on divergence: `kb/pipeli
 | Path | Contents |
 | --- | --- |
 | `.opencode/agents/` | stage subagent contracts: intake, scout, analyst, consolidator, triage, exploitdev, critic, patcher, fixverify |
-| `.opencode/commands/` | orchestrator entry points: `/hunt`, `/status`, `/critic`, `/report`, `/patch`, `/validate`, `/intake`, `/scout`, `/exploit`, `/budget` |
+| `.opencode/commands/` | orchestrator entry points: `/hunt`, `/status`, `/critic`, `/report`, `/patch`, `/validate`, `/intake`, `/scout`, `/exploit` |
 | `kb/` | pipeline contract, stack profiles, craft playbooks, product classification (`kb/product-categories.md`), tool-lane scripts (`tool_prepass.py`, `consolidate_tools.py`), report template |
 | `lab/` | Docker sandbox rigs per target stack + `sandbox.sh` (network off) |
 | `*.md` (root) | design docs (English): architecture |

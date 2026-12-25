@@ -4,7 +4,7 @@ description: Full pipeline hunt run against a target (stages 0–16)
 
 Launch the full vulnerability hunting pipeline for the target: $ARGUMENTS.
 
-You are the orchestrator. Follow `ARCHITECTURE.md` and `kb/pipeline-contract.md` (canonical step numbering and critic-stage rules; the contract wins on divergence), keep state on disk, and spawn each stage as a subagent owning one module of work (they have fresh context — pass everything needed in the prompt: RUN_DIR, ID, path to materials). Before the start and before each heavy stage (3, 4, 6), check opencode go subscription limits (mechanics — ARCHITECTURE.md §5.1, check — `/budget`): rolling ≥ 80% — stop, report `resetsAt` and await the human's decision; log pauses and resets in `journal.md`.
+You are the orchestrator. Follow `ARCHITECTURE.md` and `kb/pipeline-contract.md` (canonical step numbering and critic-stage rules; the contract wins on divergence), keep state on disk, and spawn each stage as a subagent owning one module of work (they have fresh context — pass everything needed in the prompt: RUN_DIR, ID, path to materials). Before the start and before each heavy stage (3, 4, 6), check the provider subscription limits (mechanics and check — ARCHITECTURE.md §5.1): rolling ≥ 80% — stop, report `resetsAt` and await the human's decision; log pauses and resets in `journal.md`.
 
 1. Create `RUN_DIR = runs/<slug>-<yyyymmdd>` (slug — a short target name).
 2. Stage 0: subagent `intake` with the path to materials. Check `target.json`: if the mode is `manual` or materials are scarce — stop and report what is needed from the human.
