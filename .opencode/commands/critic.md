@@ -1,5 +1,5 @@
 ---
-description: Stages 7/8/12/13 — maintainer gate: the critic (individual and common) accepts or rejects reports (up to the patch budget)
+description: 'Stages 7/8/12/13 — maintainer gate: the critic (individual and common) accepts or rejects reports (up to the patch budget)'
 ---
 
 Launch the pipeline's critic stage. Arguments: $ARGUMENTS — the path to `runs/...` and a mode:
