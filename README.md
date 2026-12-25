@@ -58,6 +58,7 @@ Prerequisites: [OpenCode CLI](https://opencode.ai) with your own model providers
 ```bash
 git clone <this-repo> && cd <repo>
 # configure your model providers in .opencode/opencode.jsonc (machine-local, not committed)
+# bind per-agent models there too: agents.<name>.model — the agent cards ship without model bindings
 # optional, for the tool lane (stage 1):
 pip install semgrep && brew install ruff golangci-lint cppcheck
 
