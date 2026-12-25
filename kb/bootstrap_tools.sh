@@ -82,7 +82,24 @@ install_clang_tidy() {
 }
 
 install_phpstan() {
-    have php || { say "php missing (phpstan needs PHP + composer)"; return 1; }
+    # phpstan needs PHP + composer; install the runtimes if missing.
+    case "$PKG" in
+        brew)
+            have php || brew install php
+            have composer || brew install composer ;;
+        apt)
+            have php || { sudo apt-get update; sudo apt-get install -y php-cli php-mbstring unzip; }
+            if ! have composer; then
+                curl -sS https://getcomposer.org/installer \
+                    | php -- --install-dir="$BIN_DIR" --filename=composer
+            fi ;;
+        dnf)
+            have php || sudo dnf install -y php-cli php-mbstring
+            if ! have composer; then
+                curl -sS https://getcomposer.org/installer \
+                    | php -- --install-dir="$BIN_DIR" --filename=composer
+            fi ;;
+    esac
     have composer || { say "composer missing (phpstan needs PHP + composer)"; return 1; }
     composer global require phpstan/phpstan \
         && say "hint: ensure ~/.composer/vendor/bin is on PATH"
