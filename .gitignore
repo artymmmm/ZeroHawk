@@ -24,12 +24,7 @@ __pycache__/
 
 # API keys - machine-local, NEVER commit
 secrets/
-ds_key
-gc_key
 .opencode/opencode.jsonc
-
-# opencode API key file - machine-local, NEVER commit (was accidentally tracked)
-key
 
 # OSV bulk CVE cache (regenerable via kb/osv_bulk.py pull)
 kb/osv-cache/
