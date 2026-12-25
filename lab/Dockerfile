@@ -5,7 +5,7 @@
 FROM debian:bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      build-essential clang llvm clang-tidy cppcheck valgrind gdb \
+      build-essential clang llvm llvm-dev gcc-12-plugin-dev clang-tidy cppcheck valgrind gdb \
       strace ltrace ripgrep jq file xxd \
       nodejs npm php-cli php-mbstring php-xml \
       golang-go default-jdk-headless maven \
@@ -15,8 +15,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN pip3 install --break-system-packages semgrep pwntools ropper
 
-# AFL++ built from source — newer than what apt ships.
-RUN git clone --depth 1 https://github.com/AFLplusplus/AFLplusplus /tmp/AFL \
+# AFL++ pinned release, built from source — newer than what apt ships.
+# llvm-dev + gcc-12-plugin-dev above give afl-cc its instrumentation modes.
+RUN git clone --depth 1 --branch v4.21c https://github.com/AFLplusplus/AFLplusplus /tmp/AFL \
     && make -C /tmp/AFL all install \
     && rm -rf /tmp/AFL
 

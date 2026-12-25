@@ -31,18 +31,18 @@ RUN pip3 install --break-system-packages --quiet semgrep ruff mcp
 RUN curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh \
     | sh -s -- -b /usr/local/bin
 
-# pmd (binary zip, latest release)
-RUN VER=$(curl -s https://api.github.com/repos/pmd/pmd/releases/latest \
-      | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4) \
-    && curl -sL "https://github.com/pmd/pmd/releases/download/$VER/pmd-$VER-bin.zip" -o /tmp/pmd.zip \
+# pmd (pinned release; GitHub API is rate-limited, so no latest-lookup at build time)
+ARG PMD_VERSION=7.30.0
+RUN curl -sL "https://github.com/pmd/pmd/releases/download/pmd_releases/${PMD_VERSION}/pmd-dist-${PMD_VERSION}-bin.zip" -o /tmp/pmd.zip \
     && unzip -q /tmp/pmd.zip -d /opt \
     && mv /opt/pmd-bin-* /opt/pmd \
     && ln -s /opt/pmd/bin/pmd /usr/local/bin/pmd \
     && rm /tmp/pmd.zip
 
-# phpstan (composer global, exposed on PATH)
-RUN composer global require --quiet phpstan/phpstan \
-    && ln -s /root/.composer/vendor/bin/phpstan /usr/local/bin/phpstan
+# phpstan (phar from GitHub releases — packagist times out on some networks)
+RUN curl -sL "https://github.com/phpstan/phpstan/releases/latest/download/phpstan.phar" \
+      -o /usr/local/bin/phpstan \
+    && chmod +x /usr/local/bin/phpstan
 
 # eslint (global)
 RUN npm install -g --silent eslint

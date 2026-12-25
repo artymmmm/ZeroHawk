@@ -112,13 +112,13 @@ install_eslint() {
 
 install_pmd() {
     if [ "$PKG" = "brew" ]; then brew install pmd && return 0; fi
-    # Binary zip release into ~/.local/bin.
-    local ver url
-    ver=$(curl -s https://api.github.com/repos/pmd/pmd/releases/latest \
-        | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4)
-    [ -n "$ver" ] || return 1
-    url="https://github.com/pmd/pmd/releases/download/$ver/pmd-$ver-bin.zip"
-    local tmp; tmp=$(mktemp -d)
+    # Binary zip release into ~/.local/bin (asset name resolved from the API,
+    # so pmd release-tag/naming changes do not break the URL).
+    local url tmp
+    url=$(curl -s https://api.github.com/repos/pmd/pmd/releases/latest \
+        | python3 -c "import json,sys; d=json.load(sys.stdin); print(next(a['browser_download_url'] for a in d['assets'] if a['name'].endswith('-bin.zip')))")
+    [ -n "$url" ] || return 1
+    tmp=$(mktemp -d)
     curl -sL "$url" -o "$tmp/pmd.zip" \
         && unzip -qo "$tmp/pmd.zip" -d "$tmp" \
         && cp -r "$tmp"/pmd-bin-* "$HOME/.local/share/pmd" \
