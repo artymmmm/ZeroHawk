@@ -39,3 +39,6 @@ kb/osv-cache/
 
 # Operator-local operational notes (budget windows, privacy policy)
 docs-local/
+
+# Operator-local tool shelf notes (stale stage numbers, aspirational list)
+/tools.md

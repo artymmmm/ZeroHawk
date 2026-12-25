@@ -49,7 +49,7 @@ Inspired by OpenAI's *"A thousand fewer paths to root"* conveyor and [Capital On
 | `lab/` | Docker sandbox rigs per target stack + `sandbox.sh` (network off) |
 | `AGENTS.md` | working rules for agents in this repository |
 
-Design docs: `ARCHITECTURE.md` (full system design), `tools.md`.
+Design docs: `ARCHITECTURE.md` (full system design).
 
 ## Getting started
 
