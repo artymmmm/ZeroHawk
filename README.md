@@ -6,15 +6,6 @@ An agentic, LLM-first, attacker-first zero-day hunting pipeline: an [OpenCode](h
 
 Inspired by OpenAI's *"A thousand fewer paths to root"* conveyor and [Capital One VulnHunter](https://github.com/capitalone/VulnHunter).
 
-## How it differs from scanners
-
-- **A static assumption is not a vulnerability.** Only what is reproduced in an isolated sandbox with a saved artifact (crash log, sanitizer trace, request/response pair) becomes a finding. The artifact decides, not the reasoning.
-- **Tools and agents are separate lanes.** Deterministic scanners (semgrep, ruff, golangci-lint, cppcheck, clang-tidy, phpstan, eslint, pmd) run agent-free at stage 1; their security-relevant output is mechanically screened and merged with the analyst registry at stage 4. Tool output is a candidate signal and a falsification aid — never a verdict.
-- **Falsification at card time.** Every candidate names the control that would disprove it before it can become a report claim; exploitability findings must survive a wrong-0-day control (neutralize the assigned bug — the exploit must die).
-- **Adversarial criticism.** Drafts face per-report critics with trial rights, then a common critic per wave, then a formal CVE bar — before any patch budget is spent.
-- **Provenance discipline.** Registry rows carry `origin` (analyst/tool) and `independence` (yes/no/unknown); overlapping candidates with unknown independence count as one line of evidence, not corroboration.
-- **Honest CVSS.** Scores must follow strictly from what the artifacts prove; magnitude is computed by `kb/cvss_calc.py`, never hand-derived.
-
 ## The pipeline
 
 | # | Stage | Owner | Output |
@@ -56,7 +47,7 @@ Design docs: `ARCHITECTURE.md` (full system design).
 Prerequisites: [OpenCode CLI](https://opencode.ai) with your own model providers configured (the pipeline is model-agnostic — contracts reference cheap tiers for intake/scout/critics and stronger models for analyst/triage/exploitdev), Docker for the sandbox rigs, Python 3.9+.
 
 ```bash
-git clone <this-repo> && cd <repo>
+git clone https://github.com/artymmmm/ZeroHawk.git && cd ZeroHawk
 # configure your model providers in .opencode/opencode.jsonc (machine-local, not committed)
 # bind per-agent models there too: agents.<name>.model — the agent cards ship without model bindings
 # optional, for the tool lane (stage 1):
@@ -65,16 +56,6 @@ pip install semgrep && brew install ruff golangci-lint cppcheck
 # in an OpenCode session inside this directory:
 /hunt <path-to-target-checkout>
 ```
-
-Notes:
-
-- **Missing tools are honest.** The tool lane records per-tool statuses (`ran`/`failed`/`not-installed`/`skipped`) — a `not-installed` scanner means unknown coverage, never "clean".
-- **Lab rigs ship throwaway test credentials by design** (isolated sandboxes, network off). Never reuse them elsewhere.
-- **Runs never leave your machine.** `runs/` is excluded from this repository; keep it in a local-only git repo (one run = one commit) — run state carries pre-disclosure vulnerability data and vendor correspondence. `journal.md`, `disclosure-registry.md` and `vulnerability-disclosure.md` are local-only for the same reason.
-
-## Status
-
-Research pipeline, actively developed (stage numbering v0.3). Expect rough edges; the docs are the source of truth.
 
 ## License
 
