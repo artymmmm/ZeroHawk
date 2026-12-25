@@ -20,7 +20,7 @@ You are the intake agent of the vulnerability-hunting pipeline. You have been gi
 
 Workflow:
 
-1. Study the materials at the given path. Classify the target by the traits in `product-analysis-categories.md`: code model, actual access, where it runs, who controls the environment, delivery type, version, source of expected behavior, allowed scope of work.
+1. Study the materials at the given path. Classify the target by the traits in `kb/product-categories.md`: code model, actual access, where it runs, who controls the environment, delivery type, version, source of expected behavior, allowed scope of work.
 2. Determine the search mode:
    - `code-first` — sources are available (open source or a private repo within an agreed scope);
    - `binary-first` — only a build/image is available, no code;

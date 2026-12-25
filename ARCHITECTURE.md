@@ -6,7 +6,7 @@ v0.3, December 23, 2026 (v0.2 of 17.12: end-to-end integer stage numbering — t
 
 ## 1. Principles
 
-1. **The pipeline is target-agnostic.** It relies on two resources: what can be *read* (the candidate source) and what can be *run* (validation). Code openness changes stage inputs, not the pipeline itself — see `product-analysis-categories.md`.
+1. **The pipeline is target-agnostic.** It relies on two resources: what can be *read* (the candidate source) and what can be *run* (validation). Code openness changes stage inputs, not the pipeline itself — see `kb/product-categories.md`.
 2. **A static assumption is not a vulnerability.** Only what has been reproduced in the sandbox with a saved artifact (log, crash, response) makes it into the final report.
 3. **State on disk, not in context.** Each subagent receives a fresh context and an entry card; it writes its result into `runs/<run>/`. Any stage is restartable, a run survives the session.
 4. **Everything dynamic goes into an isolated sandbox** (`lab/`). Only your own stand or an agreed test environment.
