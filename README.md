@@ -44,18 +44,22 @@ Design docs: `ARCHITECTURE.md` (full system design).
 
 ## Getting started
 
-Prerequisites: [OpenCode CLI](https://opencode.ai) with your own model providers configured (the pipeline is model-agnostic — contracts reference cheap tiers for intake/scout/critics and stronger models for analyst/triage/exploitdev), Docker for the sandbox rigs, Python 3.9+.
+Prerequisites: [OpenCode CLI](https://opencode.ai) with your own model providers configured (the pipeline is model-agnostic — contracts reference cheap tiers for intake/scout/critics and stronger models for analyst/triage/exploitdev), and Docker — all tooling lives in containers, nothing installs on the host. Python 3.9+ is only needed for the kb utility scripts (target history, CVSS).
 
 ```bash
 git clone https://github.com/artymmmm/ZeroHawk.git && cd ZeroHawk
 # configure your model providers in .opencode/opencode.jsonc (machine-local, not committed)
 # bind per-agent models there too: agents.<name>.model — the agent cards ship without model bindings
-# optional, for the tool lane (stage 1):
-bash kb/bootstrap_tools.sh   # installs all 8 lane tools on this host; --check previews
-# container alternative (nothing lands on the host): lab/Dockerfile.static + lab/run_lane.sh
+
+# build the two bundles once (a few minutes; everything runs in Docker):
+docker build -f lab/Dockerfile.static -t cvehunt-static .   # stage-1 lane tools + MCP for agents
+docker build -t cvehunt-toolbox lab/                        # dynamic/exploit kit, all six stack runtimes
 
 # in an OpenCode session inside this directory:
 /hunt <path-to-target-checkout>
+
+# host-side lane alternative (runs without docker, installs the tools locally):
+bash kb/bootstrap_tools.sh
 ```
 
 ## License
