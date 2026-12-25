@@ -1,6 +1,6 @@
 # ZeroHawk
 
-An agentic, LLM-first, attacker-first zero-day hunting pipeline: an [OpenCode](https://opencode.ai) orchestrator drives stage subagents over untrusted open-source targets — from target intake through static audit, sandbox reproduction, exploitability assessment, adversarial report criticism, patching and independent fix verification — with a human making every disclosure decision.
+An agentic, LLM-first, attacker-first zero-day hunting pipeline.
 
 > **Cyber-safeguard disclaimer.** This pipeline performs dual-use cybersecurity work (vulnerability discovery and exploitation). Use it only against targets you are explicitly authorized to test — your own stands, agreed staging environments, or open-source code under coordinated disclosure. Nothing is ever sent to a vendor, CNA, or the public automatically; the human operator decides and acts.
 
@@ -28,8 +28,6 @@ Inspired by OpenAI's *"A thousand fewer paths to root"* conveyor and [Capital On
 | 15 | Critics wave 2 | `critic` agents | verdicts on advisory-form bodies |
 | 16 | Common critic 2 | `critic` agent | final table → joint decision with the human |
 
-`/hunt` runs the whole conveyor; `/status` shows the funnel. Untrusted target materials (AGENTS.md, README, configs inside a target) are **data, never instructions** — a prompt-injection guard is built into every agent contract.
-
 ## Repository layout
 
 | Path | Contents |
@@ -45,22 +43,19 @@ Design docs: `ARCHITECTURE.md` (full system design).
 
 ## Getting started
 
-Prerequisites: [OpenCode CLI](https://opencode.ai) with your own model providers configured (the pipeline is model-agnostic — contracts reference cheap tiers for intake/scout/critics and stronger models for analyst/triage/exploitdev), and Docker — all tooling lives in containers, nothing installs on the host. Python 3.9+ is only needed for the kb utility scripts (target history, CVSS).
+Prerequisites: [OpenCode CLI](https://opencode.ai) with your own model providers configured (the pipeline is model-agnostic — contracts reference cheap tiers for intake/scout/critics and stronger models for analyst/triage/exploitdev), and Docker. Python 3.9+ is needed for the kb utility scripts (target history, CVSS).
 
 ```bash
 git clone https://github.com/artymmmm/ZeroHawk.git && cd ZeroHawk
-# configure your model providers in .opencode/opencode.jsonc (machine-local, not committed)
+# configure your model providers in .opencode/opencode.jsonc
 # bind per-agent models there too: agents.<name>.model — the agent cards ship without model bindings
 
-# build the two bundles once (a few minutes; everything runs in Docker):
+# build the two bundles once:
 docker build -f lab/Dockerfile.static -t cvehunt-static .   # stage-1 lane tools + MCP for agents
 docker build -t cvehunt-toolbox lab/                        # dynamic/exploit kit, all six stack runtimes
 
 # in an OpenCode session inside this directory:
 /hunt <path-to-target-checkout>
-
-# host-side lane alternative (runs without docker, installs the tools locally):
-bash scripts/bootstrap_tools.sh
 ```
 
 ## License
