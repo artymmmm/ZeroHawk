@@ -4,7 +4,7 @@ An agentic, LLM-first, attacker-first zero-day hunting pipeline.
 
 > **Cyber-safeguard disclaimer.** This pipeline performs dual-use cybersecurity work (vulnerability discovery and exploitation). Use it only against targets you are explicitly authorized to test: your own stands, agreed staging environments, or open-source code under coordinated disclosure. Nothing is ever sent to a vendor, CNA, or the public automatically; the human operator decides and acts.
 
-Inspired by OpenAI's *"A thousand fewer paths to root"* conveyor and [Capital One VulnHunter](https://github.com/capitalone/VulnHunter).
+Inspired by OpenAI's [*"A thousand fewer paths to root"*](https://openai.com/index/a-thousand-fewer-paths-to-root/) conveyor and [Capital One VulnHunter](https://github.com/capitalone/VulnHunter).
 
 ## The pipeline
 
