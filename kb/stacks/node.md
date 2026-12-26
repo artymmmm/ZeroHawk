@@ -1,4 +1,4 @@
-# Node.js stack playbook — stage-by-stage instructions
+# Node.js stack playbook: stage-by-stage instructions
 
 Operational instructions for hunting in Node targets (self-hosted web
 apps/services, Express/Fastify/Koa/Hapi/NestJS apps, socket.io real-time
@@ -15,18 +15,18 @@ Four shapes, ranked by expected yield for CVSS 3.1 >= 8.0:
 
 1. **Self-hosted network service** (uptime-kuma/obsidian-live-sync class:
    monitoring dashboards, sync servers, git forges, home-automation hubs,
-   chat/relay servers) — highest yield: single-process app mixing auth,
+   chat/relay servers). Highest yield: single-process app mixing auth,
    object authz, SSRF by feature (monitors/webhooks/notifications/proxies
    ARE the product), file handling, and real-time transports (socket.io)
    that skip HTTP middleware. Pre-auth recon/status pages and
    notification/provider integrations are the classic 8.8–9.8 lanes.
-2. **Express/Fastify REST API app** — routes + middleware; bugs are authz
+2. **Express/Fastify REST API app**: routes + middleware; bugs are authz
    per object, JWT/session handling, NoSQL injection, mass assignment,
    path traversal on static/file routes.
 3. **npm library / parser** (file format readers, markdown/sanitizer libs,
-   template engines) — prototype pollution, ReDoS, traversal; gadget value
-   realized via host apps — check reachability in the flagship app.
-4. **CLI tool with server mode** — argv/env/config handling, but network
+   template engines): prototype pollution, ReDoS, traversal; gadget value
+   realized via host apps; check reachability in the flagship app.
+4. **CLI tool with server mode**: argv/env/config handling, but network
    exposure usually secondary.
 
 Screening rules (before spending a run):
@@ -35,7 +35,7 @@ Screening rules (before spending a run):
   or huntr.com → skip.
 - **Bot saturation check**: `.github/workflows/` with codeql/semgrep/snyk/
   Snyk-PR actions → demote; dependabot + eslint/standard/lint workflows are
-  not security bots — note, don't auto-skip.
+  not security bots; note, don't auto-skip.
 - **Pressing metrics**: commits/6mo, security-ish commit fraction (grep
   `secur|cve|xss|inject|traversal|ssrf|rce|csrf|bypass|authz|prototype|sanitize|escape|vuln`),
   same-day freshness, release cadence, supported major versions.
@@ -45,7 +45,7 @@ Screening rules (before spending a run):
   (GitHub CNA typical) and credit share.
 - **Runtime reality**: check the shipped artifact (docker image vs npm
   package vs bundled dist), the Node version floor (`engines` field), and
-  whether a socket.io/WS transport exists — real-time paths are the
+  whether a socket.io/WS transport exists: real-time paths are the
   bot-blind lane (see §2).
 
 ## 1. Pinning and "fixed at pin"
@@ -54,12 +54,12 @@ Pin by **release tag** of the artifact users deploy (npm tag / docker image
 tag / dist release). Record: tag, commit sha, `engines` Node version, install
 procedure (`npm ci --omit=dev` vs `docker pull`). Verify "fixed at pin" by
 **version ranges from OSV/GHSA records** (`< x.y.z` ranges), not commit
-ancestry — fixes ship as patch releases on multiple majors. Keep HEAD and
+ancestry: fixes ship as patch releases on multiple majors. Keep HEAD and
 the latest patch of each maintained major available read-only for
 revalidation; fixed-in-HEAD-unreleased = "fixed-in-develop" card.
 
 Record in `target.json`: Node version, package manager (npm/yarn/pnpm) and
-lockfile, DB/persistence (sqlite/mongodb/redis — many self-hosted Node apps
+lockfile, DB/persistence (sqlite/mongodb/redis; many self-hosted Node apps
 default to sqlite: do NOT substitute, behavior differs on queries/locking),
 run command, docker image digest if the vendor ships one.
 
@@ -81,48 +81,48 @@ run command, docker image digest if the vendor ships one.
 
 ## 3. Sink idioms and greps (the bot-blind layer)
 
-Grep pre-pass; a hit is a candidate — confirm data path from an entry point
+Grep pre-pass; a hit is a candidate: confirm data path from an entry point
 and the auth boundary.
 
 - **Prototype pollution**: `merge\(|deepmerge|defaultsDeep|set\(|_.set\(|Object.assign\(` with user JSON; then trace polluted keys (`__proto__|constructor\.prototype`) into gadget sinks: `child_process` opts, `execArgv`, template engine options, `res.render` options, `http.request` options.
-- **Commands**: `child_process.exec|execSync|spawnSync\(|execFile` — `exec`/`execSync` run through `sh -c` (string concat = injection); `spawn` array-form safe EXCEPT `shell: true` option; check `stdio`/`cwd`/`env` built from user data.
-- **eval family**: `eval\(|new Function\(|vm.runIn(Context|NewContext|ThisContext)|require\(` with dynamic expression — `require` of a user path = LFI→RCE (loads `.js`/`.json`/`.node`); `vm.*` is NOT a security boundary (documented escapes).
+- **Commands**: `child_process.exec|execSync|spawnSync\(|execFile`: `exec`/`execSync` run through `sh -c` (string concat = injection); `spawn` array-form safe EXCEPT `shell: true` option; check `stdio`/`cwd`/`env` built from user data.
+- **eval family**: `eval\(|new Function\(|vm.runIn(Context|NewContext|ThisContext)|require\(` with dynamic expression: `require` of a user path = LFI→RCE (loads `.js`/`.json`/`.node`); `vm.*` is NOT a security boundary (documented escapes).
 - **SSRF**: `axios|node-fetch|got\(|request\(|http(s)?\.request|urllib|undici` fed request fields; scheme restriction absent; `followRedirect` defaults; `dns.lookup` before connect (rebinding window); proxy chains reusing user-supplied proxy URL.
-- **Paths**: `path.join|path.resolve` + user segments (join does NOT sanitize `../`; resolve + absolute second arg discards base — same bug as python), `res.sendFile\(|express.static|sendStream` root params, `fs.(readFile|writeFile|unlink|createReadStream)` with DB-stored or request paths; upload filename used raw in `destination` callbacks.
+- **Paths**: `path.join|path.resolve` + user segments (join does NOT sanitize `../`; resolve + absolute second arg discards base, same bug as python), `res.sendFile\(|express.static|sendStream` root params, `fs.(readFile|writeFile|unlink|createReadStream)` with DB-stored or request paths; upload filename used raw in `destination` callbacks.
 - **SQL/NoSQL**: `knex.raw|sequelize.literal|sequelize.where\(.*fn|\.query\(.*\$\{` template literals into SQL; mongo: `collection.(find|findOne|update)` fed `req.body` directly (operator injection), `$where` with user string (JS execution server-side), `mongo-express`-style raw query endpoints.
 - **Templates/XSS**: `ejs.render|eta.render|nunjucks.renderString|handlebars.compile` with template STRING from user (SSTI) vs safe data binding; `_.template`; sanitizer round-trips (DOMPurify misconfig, custom allowlists); `dangerouslySetInnerHTML` analogs in shipped frontends count only when crossing role boundaries.
-- **Deserialization**: `JSON.parse` is safe; hunt `node-serialize|serialize-javascript|funcloser|serialize-to-js` (IIFE payloads), `yaml.load` via `js-yaml` DEFAULT_SCHEMA (js-yaml >= 4 `load` is safe — check version + `DEFAULT_FULL_SCHEMA`), `unserialize` npm packages.
+- **Deserialization**: `JSON.parse` is safe; hunt `node-serialize|serialize-javascript|funcloser|serialize-to-js` (IIFE payloads), `yaml.load` via `js-yaml` DEFAULT_SCHEMA (js-yaml >= 4 `load` is safe; check version + `DEFAULT_FULL_SCHEMA`), `unserialize` npm packages.
 - **JWT/session**: `jwt.(verify|decode)|jsonwebtoken` options (`algorithms` array missing = alg confusion lane), `jwt.decode` used for authz decisions, secret from env default, `jose` verify options; `express-session` secret defaults, cookie flags (`httpOnly|secure|sameSite`), `crypto.randomBytes` vs `Math.random()` for tokens (`Math.random` is the finding).
 - **Crypto/URL quirks**: `crypto.createHash\("(md5|sha1)"` for secrets; `whatwg-url`/`new URL(` parsing differentials (backslash handling, credential parsing); `redirect(` with user input (open redirect only matters chained).
 - **Logic/authz**: socket event handlers updating objects by id without ownership check; admin-only routes mounted without middleware; maintenance/status endpoints leaking internals pre-auth; API-key auth skipping 2FA/session checks present on the web path.
 
-## 4. Falsification patterns (typical non-findings — check before filing)
+## 4. Falsification patterns (typical non-findings: check before filing)
 
 - Prototype pollution in a CLI/library with no sink reachable from the
-  polluted keys — pollution without gadget = at most Low; find the gadget
+  polluted keys: pollution without gadget = at most Low; find the gadget
   in the flagship app or don't claim RCE.
 - `exec`/`execSync` with a fully static string, or user data passed as a
   SEPARATE argv element (`spawn(cmd, [arg])` without `shell: true`).
-- `vm.runInNewContext` on data the same privileged actor wrote — vm is weak,
+- `vm.runInNewContext` on data the same privileged actor wrote; vm is weak,
   but the threat model must let attacker data reach it.
-- SSRF to a URL the operator already configures (their own monitor targets)
-  — the finding is attacker-controllable URL or stored-server-wide effect.
-- Path traversal in a single-user app where the user names their own files
-  — needs a second identity or a pre-auth surface.
+- SSRF to a URL the operator already configures (their own monitor targets).
+  The finding is attacker-controllable URL or stored-server-wide effect.
+- Path traversal in a single-user app where the user names their own files;
+  needs a second identity or a pre-auth surface.
 - ReDoS on regexes fed bounded input (length-capped upstream) or on
   non-catastrophic patterns; prove with timing table at craftable size.
 - `JSON.parse` on user data (no gadget by itself); `js-yaml.load` >= 4.0
-  default schema (safe) — check the pinned version, not the CVE history.
+  default schema (safe). Check the pinned version, not the CVE history.
 - Auth checks present in socket handshake AND re-verified inside the event
-  handler (some apps do it right — read the handler, don't assume).
-- md5 used for non-security dedup/etag — only security tokens count.
+  handler (some apps do it right: read the handler, don't assume).
+- md5 used for non-security dedup/etag; only security tokens count.
 
 ## 5. Sandbox and artifact contracts per class
 
 Sandbox: vendor's official docker image when shipped (matches users), else
 `node:<LTS>` image + `npm ci` at pin; run the app on localhost port, own
 stand with users of each role (anonymous, user, admin); persistence exactly
-as the app defaults (sqlite file inside container — snapshot before/after).
+as the app defaults (sqlite file inside container; snapshot before/after).
 socket.io testing via a python/node WS client script saved as an artifact.
 Capture request/response (or WS frames), server log, DB/FS state. 
 `CVE_SANDBOX_NET=none`; SSRF listener on 127.0.0.1 inside the same container.
@@ -149,10 +149,10 @@ Puppeteer/chrome-based export features: prove local-file read via
 - **Intake**: pin by release tag; history from NVD CPE + repo GHSAs +
   `fetch-history.py --osv npm <package>`; copy stack-profiles § JS / Node +
   this playbook into kb.md; record Node/persistence/runtime artifact;
-  identify socket.io/WS transport early — it changes the scout slice.
+  identify socket.io/WS transport early; it changes the scout slice.
 - **Scout**: slice by **route family + transport** (HTTP routes, socket
   events, notification/provider integrations, import/export, auth/2FA/API
-  keys, admin settings) — socket handlers get their own slice even if the
+  keys, admin settings): socket handlers get their own slice even if the
   repo directory is shared; LoC band 5–15%; prioritize fresh-fix
   neighborhoods and pre-auth surfaces (status pages, public dashboards,
   signup).

@@ -1,4 +1,4 @@
-# C/C++ stack playbook — stage-by-stage instructions
+# C/C++ stack playbook: stage-by-stage instructions
 
 Operational instructions for hunting C/C++ targets: file-format parsers and
 codecs, compression/archive libraries, network protocol daemons, text-format
@@ -17,14 +17,14 @@ impact escalation pass (`kb/craft.md`).
 Four shapes, ranked by expected yield for CVSS 3.1 >= 8.0:
 
 1. **File-format parser / codec library** (image, media container, archive,
-   document, font formats) — highest yield: attacker-controlled
+   document, font formats). Highest yield: attacker-controlled
    lengths/offsets/counters hit memory directly, and a hostile file is the
    whole threat model.
-2. **Network protocol daemon / message parser** — pre-auth parse surface;
+2. **Network protocol daemon / message parser**: pre-auth parse surface;
    reassembly and fragment paths are where bounds go missing.
-3. **Text-format library** (JSON/XML/YAML/TOML/CSV/INI) — entity expansion,
+3. **Text-format library** (JSON/XML/YAML/TOML/CSV/INI): entity expansion,
    deep nesting, numeric-field-as-size, UTF handling.
-4. **Compression/decompression** — bombs, stream re-sync after corruption,
+4. **Compression/decompression**: bombs, stream re-sync after corruption,
    name handling on extraction.
 
 Screening rules (before spending a run):
@@ -32,7 +32,7 @@ Screening rules (before spending a run):
 - **Bug bounty check**: SECURITY.md pointing to HackerOne/Bugcrowd/huntr →
   skip (findings belong to the BB program).
 - **Bot saturation check**: oss-fuzz presence is NOT a skip signal here
-  (unlike script stacks) — it is asset reuse (§5). Note which harnesses
+  (unlike script stacks); it is asset reuse (§5). Note which harnesses
   exist and read their coverage gaps; `.github/workflows/` with
   codeql/semgrep → demote (generic patterns get picked fast).
 - **Pressing metrics**: commits/6mo, security-ish commit fraction (grep
@@ -67,7 +67,7 @@ read-path vs modify-path siblings.
 
 ## 3. Sink idioms and greps (the bot-blind layer)
 
-Pre-pass greps over the tree (a grep hit is a candidate, not a finding —
+Pre-pass greps over the tree (a grep hit is a candidate, not a finding;
 confirm by reading the data path from the entry point):
 
 - Copy families: `memcpy|memmove|strcpy|strncpy|strcat|sprintf|vsprintf|gets|alloca`
@@ -93,27 +93,27 @@ build):
 - `strncpy` does not NUL-terminate; `snprintf` truncation can change
   re-parse semantics.
 - A signed length accepted by one check and used as an unsigned size by
-  another — one comparison away from a negative-size allocation.
+  another: one comparison away from a negative-size allocation.
 - `realloc(p, 0)` frees and returns NULL: the "error" path is a UAF.
 - `atoi`/`atol` on attacker numbers: overflow is UB, silent wrap otherwise.
-- Structure padding/alignment shifts offset math between builds — verify
+- Structure padding/alignment shifts offset math between builds; verify
   offsets on the pinned build, not the analyst's machine.
 
-## 4. Falsification patterns (typical non-findings — check before filing)
+## 4. Falsification patterns (typical non-findings; check before filing)
 
 - `#ifdef DEBUG` / test-only / example-only code paths absent from release
   builds (verify against the recorded configure line, not the repo default).
 - The sink is reachable only from a fuzz harness, not from any real entry
   point.
 - A size check exists upstream but on a DIFFERENT variable than the one used
-  downstream — read the actual data path; conversely, a check that looks
+  downstream: read the actual data path; conversely, a check that looks
   wrong may guard a copy that is separately bounded.
-- Allocation failure assumed unreachable — only valid if the size is
+- Allocation failure assumed unreachable: only valid if the size is
   attacker-independent.
-- Stack-exhaustion DoS on 64-bit with no realistic 32-bit consumer —
+- Stack-exhaustion DoS on 64-bit with no realistic 32-bit consumer:
   availability at best; check the escalation pass before calling it.
 - The parser rejects the malformed case earlier than the sink (order of
-  checks — read the real order, not the function order).
+  checks: read the real order, not the function order).
 - Crashes reproducible only under sanitizer flags users never enable.
 
 ## 5. Sandbox and artifact contracts per class
@@ -122,7 +122,7 @@ Sandbox: build from the pinned tag with the project's own build system
 (autotools/cmake/meson). Default build: ASAN+UBSAN, `-O1 -g
 -fno-omit-frame-pointer`; MSAN for uninitialized-read claims; TSAN for race
 claims; a 32-bit build when the word-size divergence matters. Note:
-`gcc:latest` lacks autoconf-archive/gettext — autotools targets build in
+`gcc:latest` lacks autoconf-archive/gettext; autotools targets build in
 `cvehunt-toolbox` (`lab/Dockerfile`). Run PoCs as `nobody`; network stays
 `CVE_SANDBOX_NET=none` unless the target is a network daemon (then a
 loopback listener proves server-side reach).
@@ -140,11 +140,11 @@ loopback listener proves server-side reach).
 
 Fuzzing contract: triage writes the harness when the project has none
 (coverage-guided, AFL++ or libFuzzer); a project in oss-fuzz lends its
-harness, dictionary, seed corpus and regression set — reuse them, plus a
+harness, dictionary, seed corpus and regression set; reuse them, plus a
 TSAN build of their harness. Their public issues are dedupe material at
 report time; their uncovered input modes are priority analyst zones. A fuzz
 crash follows the same rule as everything else: an artifact decides, not the
-crash count — reproduce on the pinned build with a deterministic input.
+crash count: reproduce on the pinned build with a deterministic input.
 
 ## 6. Stage deltas vs script-stack runs
 

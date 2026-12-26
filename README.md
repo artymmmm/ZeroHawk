@@ -2,7 +2,7 @@
 
 An agentic, LLM-first, attacker-first zero-day hunting pipeline.
 
-> **Cyber-safeguard disclaimer.** This pipeline performs dual-use cybersecurity work (vulnerability discovery and exploitation). Use it only against targets you are explicitly authorized to test — your own stands, agreed staging environments, or open-source code under coordinated disclosure. Nothing is ever sent to a vendor, CNA, or the public automatically; the human operator decides and acts.
+> **Cyber-safeguard disclaimer.** This pipeline performs dual-use cybersecurity work (vulnerability discovery and exploitation). Use it only against targets you are explicitly authorized to test: your own stands, agreed staging environments, or open-source code under coordinated disclosure. Nothing is ever sent to a vendor, CNA, or the public automatically; the human operator decides and acts.
 
 Inspired by OpenAI's *"A thousand fewer paths to root"* conveyor and [Capital One VulnHunter](https://github.com/capitalone/VulnHunter).
 
@@ -11,8 +11,8 @@ Inspired by OpenAI's *"A thousand fewer paths to root"* conveyor and [Capital On
 | # | Stage | Owner | Output |
 | --- | --- | --- | --- |
 | 0 | Intake | `intake` agent | `target.json` (profile, mode, scope), `runs/<run>/kb.md` (knowledge pack) |
-| 1 | Tool lane | orchestrator, agent-free | `runs/<run>/tools/` — raw scanner reports + per-tool `status.jsonl` |
-| 2 | Scout | `scout` agent | `targets.jsonl` — audit targets, attacker-first PASS ORDER |
+| 1 | Tool lane | orchestrator, agent-free | `runs/<run>/tools/`: raw scanner reports + per-tool `status.jsonl` |
+| 2 | Scout | `scout` agent | `targets.jsonl`: audit targets, attacker-first PASS ORDER |
 | 3 | Analyst | `analyst` agents (≤4 parallel) | candidate cards: `findings.jsonl` + `findings/F-NNN.md` |
 | 4 | Consolidation | script + `consolidator` agent | `tools/candidates.jsonl`; hypothesis cards F-9NN / variants |
 | 5 | Triage | `triage` agents | PoC + artifact: `reproduced` / `not-reproduced` |
@@ -43,7 +43,7 @@ Design docs: `ARCHITECTURE.md` (full system design).
 
 ## Getting started
 
-Prerequisites: [OpenCode CLI](https://opencode.ai) with your own model providers configured (the pipeline is model-agnostic — contracts reference cheap tiers for intake/scout/critics and stronger models for analyst/triage/exploitdev), and Docker. Python 3.9+ is needed for the kb utility scripts (target history, CVSS).
+Prerequisites: [OpenCode CLI](https://opencode.ai) with your own model providers configured (the pipeline is model-agnostic: contracts reference cheap tiers for intake/scout/critics and stronger models for analyst/triage/exploitdev), and Docker. Python 3.9+ is needed for the kb utility scripts (target history, CVSS).
 
 ```bash
 git clone https://github.com/artymmmm/ZeroHawk.git && cd ZeroHawk

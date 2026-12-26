@@ -1,4 +1,4 @@
-# Disclosure report template (v2.1 — 2026-12-18)
+# Disclosure report template (v2.1, 2026-12-18)
 
 v2.1: Severity section = vector + `scripts/cvss_calc.py`-computed base (hand-math
 breakdowns dropped per user decision; verify with `--verify` before send).
@@ -48,7 +48,7 @@ Body heading map:
 ```
 
 Each fact appears exactly once. Every score is stated as the vector plus the base
-score computed by `scripts/cvss_calc.py` (spec-correct, round up to one decimal) — no
+score computed by `scripts/cvss_calc.py` (spec-correct, round up to one decimal): no
 hand-multiplied breakdowns in the body; the maintainer re-derives with their own
 calculator if they wish. Vector prefix follows the vendor's scoring: `CVSS:3.1/...`
 or `CVSS:4.0/...` (the tool auto-detects; for v4 use the vendor's PR convention
@@ -56,7 +56,7 @@ from the run kb.md). The AI-assistance disclosure block stays verbatim in every 
 
 ## 2. Attachments: none by default
 
-Default assumption: **files cannot be attached**. The body must be self-contained —
+Default assumption: **files cannot be attached**. The body must be self-contained:
 payloads, request/response outcomes, and the patch diff go inline in the text. Never
 write "see the attached file" unless the human explicitly opted into attachments for
 that run.
@@ -70,7 +70,7 @@ flattened or zipped before upload.
 
 Patch or PoC driver over ~10 KB / ~300 lines, or touching more than 5 files: stop and
 tell the human before writing the body. A large patch ships as a separate commit to a
-private branch (`security/<topic>`) in the maintainer-created private fork — which
+private branch (`security/<topic>`) in the maintainer-created private fork, which
 only exists after they accept the report and send the invite; until then the advisory
 text is the only channel. The body says the full patch is available and names the
 branch. Never paste a partial fix for a multi-file patch.
@@ -78,7 +78,7 @@ branch. Never paste a partial fix for a multi-file patch.
 ## 4. Voice
 
 Write like a person: plain sentences, varied rhythm, occasional first person
-("I reproduced this on the pinned stand"). Do not open most sentences with "I" —
+("I reproduced this on the pinned stand"). Do not open most sentences with "I";
 prefer the system or the observation as the subject. No marketing cadence, no hedge
 stacks, no bullet fragmentation where prose reads better.
 
@@ -90,7 +90,7 @@ stacks, no bullet fragmentation where prose reads better.
   claimed", "merged, not scored up", "honestly scored as". If we don't claim it,
   the reader won't invent it. Facts about what was tested and observed stay:
   controls returning 404, formats not exercised, a lane that only authenticates
-  statically — all stated as observations, once, where the reader needs them.
+  statically; all stated as observations, once, where the reader needs them.
 - No pipeline jargon: card, sidecar, pass, stage, RED/GREEN, green line, scoreboard
   idioms, fixverify/patcher/analyst role names. Real artifact filenames are fine
   when attachments are opted in (§2).
@@ -111,14 +111,14 @@ stacks, no bullet fragmentation where prose reads better.
   counter-test / negative control; verdict -> observed result; attacker_guest ->
   "an unauthenticated guest"; triage -> verification. Sanctioned by this template
   and exempt: stand, pinned, seeded (§1, §4 use them). Proper nouns from the
-  executed run (seeded page names such as `F302.LegB`) stay verbatim — they are
+  executed run (seeded page names such as `F302.LegB`) stay verbatim: they are
   identifiers the transcripts reference, not vocabulary. `scripts/lint_report.py`
   enforces the list.
 - Fences (diffs, payloads) are verbatim; prose hygiene never edits inside a fence.
 
 ## 6. Honesty invariants (unchanged from v1)
 
-1. One advisory per distinct root/class — do not merge classes into a batch.
+1. One advisory per distinct root/class; do not merge classes into a batch.
 2. CVSS is a draft: present the vector with the `scripts/cvss_calc.py`-computed base as a
    suggestion; the maintainer owns the final vector. Verify before sending:
    `python3 scripts/cvss_calc.py "<vector>" --verify <score in body>` must PASS.
@@ -126,7 +126,7 @@ stacks, no bullet fragmentation where prose reads better.
 4. Vendor-facing text is EN regardless of the pipeline language policy.
 5. Embargo window comes from the target's security policy (a project wiki may set:
    72h response, patch-first, PoC-in-advisory, credit, release + 60 days).
-6. Do not attach multi-GB binaries — attach or inline generators/transcripts.
+6. Do not attach multi-GB binaries; attach or inline generators/transcripts.
 
 ## 7. Cover note (optional, for email/wiki-based targets)
 
@@ -143,16 +143,16 @@ Full details, PoC and a stopgap patch are in the attached private advisory
 
 After writing a report, before it goes out:
 
-1. `python3 scripts/lint_report.py <report.md>` — must report 0 violations.
+1. `python3 scripts/lint_report.py <report.md>`: must report 0 violations.
 2. Run the unslop skill scanners on the text:
    `python3 .opencode/skills/unslop/scripts/banned_phrase_scan.py < report.md`
-   `python3 .opencode/skills/unslop/scripts/structure_scan.py < report.md`
-   — both must be clean.
+   `python3 .opencode/skills/unslop/scripts/structure_scan.py < report.md`;
+   both must be clean.
 3. External duplicate check (mandatory, 2026-12-19 rule after F-101 shipped as a
    draft duplicating CVE-2026-61689): web-search the product + surface class against
    CVE/NVD/GHSA/advisory databases (e.g. "xwiki <endpoint or component> CVE",
    the CWE id, the action names). The critic records: nearest prior records, why
-   this is not one of them (different class/resource/fixed range) — or, if it is
+   this is not one of them (different class/resource/fixed range); or, if it is
    one of them, the report does not go out and the finding is marked duplicate.
    Do not rely on the run kb for this: its sweep sources may lack the advisory
    databases, and stealth-hardened fixes carry no security marker in the commit

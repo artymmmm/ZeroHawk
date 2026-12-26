@@ -1,4 +1,4 @@
-# Go stack playbook — stage-by-stage instructions
+# Go stack playbook: stage-by-stage instructions
 
 Operational instructions for hunting in Go targets (self-hosted network
 services: git forges, object storage, reverse proxies, registries,
@@ -14,19 +14,19 @@ into `runs/<run>/kb.md`.
 Four shapes, ranked by expected yield for CVSS 3.1 >= 8.0:
 
 1. **Self-hosted network service** (forgejo/caddy,
-   harbor, grafana class) — highest yield: large REST API surfaces with
+   harbor, grafana class). Highest yield: large REST API surfaces with
    per-object authz (IDOR), SSRF-by-feature (webhooks, mirror sync, proxy
    pass, remote pull/import ARE product features), file upload/storage into
    pluggable backends, admin/install endpoints, and session/token handling.
    Pre-auth install wizards and API routes mounted without middleware are
    the 8.8–9.8 lanes.
-2. **CLI/agent with server or privileged mode** — argument injection into
+2. **CLI/agent with server or privileged mode**: argument injection into
    helper binaries (git/docker/ssh class), config-file handling, traversal
    on named files.
 3. **Go library / parser / middleware** (net/http wrappers, format parsers,
-   template engines) — gadget value realized via the flagship app; check
+   template engines): gadget value realized via the flagship app; check
    reachability before filing.
-4. **Container/K8s-adjacent tooling** — API-server surfaces, but check
+4. **Container/K8s-adjacent tooling**: API-server surfaces, but check
    competition (k8s ecosystem is heavily hunted).
 
 Screening rules (before spending a run):
@@ -35,7 +35,7 @@ Screening rules (before spending a run):
   pattern), Bugcrowd, or huntr → skip. No-BB with public security email
   (forgejo, caddy, harbor) is the lane.
 - **Bot saturation check**: `.github/workflows/` with codeql/semgrep/snyk →
-  demote; golangci-lint/staticcheck/vet are lint — note, don't auto-skip.
+  demote; golangci-lint/staticcheck/vet are lint; note, don't auto-skip.
 - **Pressing metrics**: commits/6mo, security-ish commit fraction (grep
   `secur|cve|xss|inject|traversal|ssrf|rce|csrf|bypass|authz|permission|sanitiz|escap|vuln|hardening`),
   same-day freshness, release cadence, maintained major branches.
@@ -51,7 +51,7 @@ Screening rules (before spending a run):
 
 ## 1. Pinning and "fixed at pin"
 
-Pin by **release tag** of the artifact users deploy — for Go this is usually
+Pin by **release tag** of the artifact users deploy: for Go this is usually
 the docker image tag and/or the static-binary release. Record: tag, commit
 sha, docker image RepoDigest, `go.mod` toolchain directive (build needs that
 Go version line), build tags, DB requirement (sqlite built-in / mysql /
@@ -63,7 +63,7 @@ revalidation.
 
 Record in `target.json`: Go toolchain, image digest, DB engine, run
 procedure, whether the vendor image has a default install wizard reachable
-pre-auth (install-wizard class) — the pristine-window rule from a precedent run
+pre-auth (install-wizard class). The pristine-window rule from a precedent run
 applies.
 
 ## 2. Entry-point → class map
@@ -84,29 +84,29 @@ applies.
 
 ## 3. Sink idioms and greps (the bot-blind layer)
 
-Grep pre-pass; a hit is a candidate — confirm data path from an entry point
+Grep pre-pass; a hit is a candidate: confirm data path from an entry point
 and the auth boundary.
 
-- **Commands / argument injection**: `exec.Command\(|exec.CommandContext\(|CombinedOutput|cmd.Args\s*=\s*append` — then look at WHAT argv is built: git plumbing (`"-c"`, `"--upload-pack"`, `"--receive-pack"`, `"--config"`, `credential.helper`), ssh (`"-o"`, `ProxyCommand`), docker (`"--config"`), archive tools; user data as ANY argv element is the candidate; find `sh -c|bash -c` wrappers (real shell injection).
+- **Commands / argument injection**: `exec.Command\(|exec.CommandContext\(|CombinedOutput|cmd.Args\s*=\s*append`: then look at WHAT argv is built: git plumbing (`"-c"`, `"--upload-pack"`, `"--receive-pack"`, `"--config"`, `credential.helper`), ssh (`"-o"`, `ProxyCommand`), docker (`"--config"`), archive tools; user data as ANY argv element is the candidate; find `sh -c|bash -c` wrappers (real shell injection).
 - **SSRF**: `http.Get\(|http.NewRequest\(|client.Do\(|http.DefaultClient|DialContext` fed request/stored URLs; check: scheme allowlist, `CheckRedirect` presence, custom dialer (rebinding), Unix-socket dial (`net.Dial\("unix"`), metadata IPs hardcoded-allowlisted or not.
-- **SQL**: `\.Query\(|\.QueryRow\(|\.Exec\(|\.Raw\(|\.Where\(.*fmt\.Sprintf|\.Where\(.*\+` — sort/dir/column params concatenated (ORDER BY not bindable); xorm `SQL\(|Where\(` with user fragments; gorm `Raw\(|Expr\(|Order\(` with request data.
-- **Paths / archives**: `filepath.Join|path.Join` + user segment (Join cleans but does NOT contain — see §4), `os.(Open|ReadFile|Create|Remove|MkdirAll)|ioutil.ReadFile` with request/DB paths, `http.ServeFile|http.ServeContent|http.FileServer` with programmatic paths, `tar|zip` extraction loops reading `Header.Name` without containment check, `os.Symlink` handling absent.
+- **SQL**: `\.Query\(|\.QueryRow\(|\.Exec\(|\.Raw\(|\.Where\(.*fmt\.Sprintf|\.Where\(.*\+`: sort/dir/column params concatenated (ORDER BY not bindable); xorm `SQL\(|Where\(` with user fragments; gorm `Raw\(|Expr\(|Order\(` with request data.
+- **Paths / archives**: `filepath.Join|path.Join` + user segment (Join cleans but does NOT contain; see §4), `os.(Open|ReadFile|Create|Remove|MkdirAll)|ioutil.ReadFile` with request/DB paths, `http.ServeFile|http.ServeContent|http.FileServer` with programmatic paths, `tar|zip` extraction loops reading `Header.Name` without containment check, `os.Symlink` handling absent.
 - **Templates**: `template.HTML\(|template.JS\(|template.URL\(|template.CSS\(` wrapping user data (escape-off casts), `template.New|Parse|ParseFiles` with template NAME/string from user, `pongo2.RenderTemplate|FromString` (SSTI), `text/template` emitting into HTML contexts.
-- **Deserialization**: `yaml.Unmarshal` with `interface{}` sink on v2 (typed v3 with KnownFields safer — check gopkg.in version), `gob.Decoder` on stored payloads, `json.Unmarshal` into `map[string]interface{}` then permissive casts; XML via `encoding/xml` — encoding/xml does NOT resolve external entities (XXE non-issue; attribute/entity edge cases only).
-- **Auth/session/crypto**: `math/rand|rand\.(Intn|Int63|String|Read)` used for tokens/secrets (must be `crypto/rand`; check Go version — pre-1.20 global math/rand is deterministic when seeded), `jwt.Parse` options (`ValidMethods` absent = alg confusion), `subtle.ConstantTimeCompare` absent on token/OTP compares, session cookie flags, `http.Redirect\(` with user URL (open redirect lane), LDAP `Filter.*Sprintf` (filter injection).
+- **Deserialization**: `yaml.Unmarshal` with `interface{}` sink on v2 (typed v3 with KnownFields safer; check gopkg.in version), `gob.Decoder` on stored payloads, `json.Unmarshal` into `map[string]interface{}` then permissive casts; XML via `encoding/xml`: encoding/xml does NOT resolve external entities (XXE non-issue; attribute/entity edge cases only).
+- **Auth/session/crypto**: `math/rand|rand\.(Intn|Int63|String|Read)` used for tokens/secrets (must be `crypto/rand`; check Go version: pre-1.20 global math/rand is deterministic when seeded), `jwt.Parse` options (`ValidMethods` absent = alg confusion), `subtle.ConstantTimeCompare` absent on token/OTP compares, session cookie flags, `http.Redirect\(` with user URL (open redirect lane), LDAP `Filter.*Sprintf` (filter injection).
 - **Logic/authz**: object id from request → `GetByID` → action without owner/org/tenant check; admin check on list endpoints but not sub-actions; webhook/mirror/job stored by low-priv user firing with elevated server context; API-token path skipping session-level checks (2FA, permission re-validation).
 
 ## 4. Go semantics that scanners miss (verify by reading)
 
 - **os/exec never runs a shell**: `exec.Command("git", userArg)` with `;`,
-  backticks, `$()` is inert — the class is ARGUMENT injection: user data
+  backticks, `$()` is inert. The class is ARGUMENT injection: user data
   as an argv element turns into option execution inside the target binary
   (git `-c core.sshCommand=...` = RCE; `--upload-pack` on clone/fetch =
   RCE; ssh `-oProxyCommand`). `exec.Command("sh", "-c", userString)`
   wrappers reintroduce classic injection. Know which one you claim and
   cite the exact argv construction.
 - **filepath.Join cleans but does not contain**: `filepath.Join("/data",
-  name)` with `name = "../../etc/passwd"` returns `/etc/passwd` — the
+  name)` with `name = "../../etc/passwd"` returns `/etc/passwd`: the
   containment check must run on the JOINED, CLEANED path
   (`strings.HasPrefix(absClean, base+sep)` or `filepath.Rel` error check);
   checks done on the raw input, or after Join with `strings.Contains("..")`
@@ -114,7 +114,7 @@ and the auth boundary.
   r.URL.Path but not DB-stored programmatic paths.
 - **math/rand vs crypto/rand across Go versions**: before Go 1.20 the
   global `math/rand` source is deterministic if seeded (or in old builds
-  even unseeded); `rand.Read` EXISTS on math/rand too (Go 1.20+) — a
+  even unseeded); `rand.Read` EXISTS on math/rand too (Go 1.20+). A
   token generator using math/rand is the finding regardless of version,
   but predictability must be demonstrated on the PIN's toolchain
   (replicate the seed/state), not asserted.
@@ -122,34 +122,34 @@ and the auth boundary.
   scheme downgrades unless `CheckRedirect` is set; `url.Parse` accepts
   backslashes and `///host` forms that normalize differently downstream;
   credentials in URL are passed to logs/other layers; no custom
-  `DialContext` = DNS rebinding window between resolution and dial — its
+  `DialContext` = DNS rebinding window between resolution and dial; its
   absence supports the SSRF claim, the attacker-controllable URL is the
   finding.
 - **html/template contextual auto-escaping and its hatches**: auto-escaping
-  is per-context (URL/JS/CSS) — the bypasses are the escape-off casts
+  is per-context (URL/JS/CSS): the bypasses are the escape-off casts
   (`template.HTML` on user data), user-controlled template NAMES (parse a
   different file), and `text/template` used in HTML-emitting outputs;
   Go templates cannot be SSTI'd via DATA (code is compiled from the
-  template string, not data) — the finding is user-controlled template
+  template string, not data). The finding is user-controlled template
   STRING/name.
 - **JSON mass assignment**: `json.Unmarshal(body, &existingObject)` with
-  exported fields overwrites anything present in JSON — admin flags,
-  role/owner strings, storage paths — unless a DTO or explicit field list
+  exported fields overwrites anything present in JSON (admin flags,
+  role/owner strings, storage paths) unless a DTO or explicit field list
   is used; gorm/xorm `Updates(struct)` then writes ALL non-zero fields to
   the DB. The bug is the missing DTO/allowlist, shown by diffing the
   object before/after with an attacker-chosen JSON.
 - **Goroutine races**: shared maps/slices/session objects across handlers
   without mutexes; check-then-act on permission state across goroutines;
-  `defer f.Close()` inside loops leaking handles under request bursts —
+  `defer f.Close()` inside loops leaking handles under request bursts:
   races are real but usually <8 alone; chain to auth-state corruption or
   unbounded resource growth when the object is security-relevant.
 - **Unbounded reads**: `io.Copy` from user streams without `LimitReader`,
   multipart parsing without `http.MaxBytesReader`, archive extraction
-  without size/count caps — memory DoS usually <8; prioritize when it
+  without size/count caps: memory DoS usually <8; prioritize when it
   hits auth/session storage or chains with a write primitive.
 - **Dependency reality**: `replace` directives, `vendor/` trees and the
   built binary may pin old vulnerable libraries (the binary IS the attack
-  surface) — inventory `go.mod`/`go.sum` at pin (analog of the Java
+  surface): inventory `go.mod`/`go.sum` at pin (analog of the Java
   dependency tree) before claiming a library-level gadget is reachable.
 - **CGO/SQLite behavior**: mattn/go-sqlite3 (CGO) vs modernc (pure-Go)
   differ in query semantics/locking; the sandbox must use the same driver
@@ -157,7 +157,7 @@ and the auth boundary.
 
 ## 5. Sandbox and artifact contracts per class
 
-Sandbox: vendor's official docker image at the pin tag (matches users —
+Sandbox: vendor's official docker image at the pin tag (matches users,
 `<org>/<repo>:<tag>` from the project's registry), else build
 from tag with the go.mod toolchain. DB as the default distribution requires
 (sqlite built-in is fine when that's the shipped default; mysql/postgres
@@ -180,7 +180,7 @@ pristine state BEFORE first-run configuration for the pre-auth window legs.
 | auth bypass / token / session | request pair with/without crafted token; accepted forged token (JWT header) or predicted token demonstrated |
 | weak RNG / token prediction | prediction script replicating the math/rand state on the pin toolchain + accepted forged token |
 | template injection / escape-off XSS | rendered output with executed expression, or two-role stored-XSS demo crossing a role boundary |
-| DoS (unbounded read/archive) | measured memory/CPU at small input, allocation ceiling; usually <8 — chain or deprioritize |
+| DoS (unbounded read/archive) | measured memory/CPU at small input, allocation ceiling; usually <8, chain or deprioritize |
 
 ## 6. Stage deltas vs C/C++, PHP, Python, Java and Node runs
 
