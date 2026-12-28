@@ -1,0 +1,328 @@
+# kb/cwe-matrix.yaml — machine-readable class map: stack/delivery category → CWE classes.
+#
+# Rendered mechanically into runs/<run>/kb.md by scripts/render_cwe_matrix.py.
+# Intake calls the renderer after stack detection; the rendered section is the
+# mandatory-reporting baseline (found / excluded per row), NOT the search
+# boundary — the baseline-not-boundary rule of kb/stack-profiles.md applies
+# unchanged. CWE ids here are the shared vocabulary for dedup_keys and
+# CVE-history neighbor hints; the hunting recipes (surface, checklist, tools,
+# artifact shape) live in the profile/playbook files this map points to.
+#
+# Categories match kb/stack-profiles.md sections and kb/stacks/ playbooks.
+# Several categories per target are expected (e.g. a PHP web app that also
+# shells out: web-app + lang-php + crypto-user).
+#
+# Parsing: full YAML via PyYAML when available; otherwise the renderer falls
+# back to a constrained-subset parser (2-level maps, single-line quoted
+# scalars, list items "- id: / note:"). Keep entries within that subset.
+
+meta:
+  title: "CWE class map by stack/delivery category"
+  note: "Priority column: fresh = class not represented in the target's known history (hunt first); neighbor = class present in known CVEs/issues (hunt variants next to closed fixes; mark known:<issue> on rediscovery)."
+
+categories:
+  c-parser-codec:
+    label: "C/C++: parsers, codecs, format libraries"
+    profile: "kb/stack-profiles.md - 'C/C++: parsers, codecs, format libraries'"
+    playbook: "kb/stacks/c.md"
+    cwe:
+      - id: CWE-125
+        note: "out-of-bounds read: length/offset from file or frame used unchecked"
+      - id: CWE-787
+        note: "out-of-bounds write: copy/index past the receiver buffer"
+      - id: CWE-122
+        note: "heap overflow: allocation sized by one field, filled by another"
+      - id: CWE-416
+        note: "use-after-free: free on error path, dangling owner"
+      - id: CWE-415
+        note: "double free: two owners of one buffer"
+      - id: CWE-401
+        note: "memory leak on error path (exhaustion primitive)"
+      - id: CWE-190
+        note: "integer overflow: count*size, signedness of header fields"
+      - id: CWE-197
+        note: "numeric truncation: 64-bit value narrowed into 32-bit size"
+      - id: CWE-129
+        note: "array index from a record field without bound check"
+      - id: CWE-476
+        note: "NULL deref on allocation failure / optional field absent"
+      - id: CWE-362
+        note: "race: global structures touched without the lock that protects them"
+      - id: CWE-400
+        note: "alloc bomb: counter from file drives calloc with no upper limit"
+      - id: CWE-674
+        note: "unbounded recursion on nested input (stack exhaustion)"
+      - id: CWE-20
+        note: "improper input validation: boundary fields accepted by the parser"
+
+  c-kernel-driver:
+    label: "C/C++: kernel / drivers"
+    profile: "kb/stack-profiles.md - 'C/C++: kernel / drivers'"
+    playbook: "kb/stacks/c.md"
+    cwe:
+      - id: CWE-787
+        note: "copy_to/from_user on untrusted lengths"
+      - id: CWE-125
+        note: "OOB read across the user/kernel boundary"
+      - id: CWE-416
+        note: "refcount decrement extra -> UAF of shared object"
+      - id: CWE-401
+        note: "refcount leak -> object pinned / exhaustion"
+      - id: CWE-362
+        note: "lock covers lookup but not use (TOCTOU on object graph)"
+      - id: CWE-190
+        note: "integer truncation at the user/kernel boundary"
+      - id: CWE-197
+        note: "narrowing of ioctl argument sizes"
+      - id: CWE-129
+        note: "index from user struct into fixed table"
+      - id: CWE-862
+        note: "missing privilege check on non-standard ioctl/netlink op"
+      - id: CWE-20
+        note: "unvalidated fields in a message parsed before any gate"
+
+  mem-barrier:
+    label: "Memory-safe / unsafe barrier (Rust unsafe, Go cgo, JNI, C-extensions)"
+    profile: "kb/stack-profiles.md - 'Memory-safe + unsafe barrier'"
+    cwe:
+      - id: CWE-787
+        note: "safe-language length invariant lost across the boundary"
+      - id: CWE-125
+        note: "read past C buffer sized by safe-side slice"
+      - id: CWE-416
+        note: "lifetime across extern call: GC/owner frees during C use"
+      - id: CWE-843
+        note: "type confusion via transmute/unsafe cast"
+      - id: CWE-706
+        note: "safe side assumes resource properties C side does not keep"
+      - id: CWE-190
+        note: "size arithmetic crossing the boundary"
+
+  web-app:
+    label: "Web applications / API (any language)"
+    profile: "kb/stack-profiles.md - 'Web applications (any language, own stand)'"
+    cwe:
+      - id: CWE-639
+        note: "IDOR: per-object authz missing, id swap under another session"
+      - id: CWE-862
+        note: "missing authorization on an endpoint/handler"
+      - id: CWE-863
+        note: "incorrect authorization: role checked, object ownership not"
+      - id: CWE-285
+        note: "improper access control: trust-boundary confusion between principals"
+      - id: CWE-89
+        note: "SQL/NoSQL injection via concatenation or operator injection"
+      - id: CWE-79
+        note: "XSS: stored/reflected, attribute and context confusion"
+      - id: CWE-78
+        note: "command injection from request fields"
+      - id: CWE-1336
+        note: "template injection (SSTI) in render paths"
+      - id: CWE-918
+        note: "SSRF: URL from request -> outbound fetch"
+      - id: CWE-434
+        note: "upload: type confusion, whitelist bypass"
+      - id: CWE-22
+        note: "path traversal on save/read of user-named files"
+      - id: CWE-502
+        note: "deserialization of session/config/payload data"
+      - id: CWE-352
+        note: "CSRF on state-changing endpoints"
+      - id: CWE-362
+        note: "race on repeated requests: balances, limits, one-time tokens"
+      - id: CWE-613
+        note: "session/token lifetime not bound to credential state"
+      - id: CWE-611
+        note: "XXE in XML import/parse paths"
+      - id: CWE-327
+        note: "weak or broken crypto use in the app's own scheme"
+      - id: CWE-209
+        note: "error/info leak: stack traces, debug flags on"
+
+  cli-tool:
+    label: "CLI tools / desktop"
+    profile: "kb/stack-profiles.md - 'CLI tools'"
+    cwe:
+      - id: CWE-22
+        note: "path traversal via an input path argument"
+      - id: CWE-59
+        note: "symlink following on output/temp paths"
+      - id: CWE-367
+        note: "TOCTOU on temporary files and lock files"
+      - id: CWE-134
+        note: "format string in logging/error output of attacker data"
+      - id: CWE-78
+        note: "injection into shells spawned from argv/config"
+      - id: CWE-20
+        note: "argv/env/file-field validation gaps"
+
+  net-daemon:
+    label: "Network daemons / protocol parsers"
+    profile: "kb/stack-profiles.md - 'Network daemons / protocol parsers'"
+    cwe:
+      - id: CWE-20
+        note: "fields parsed before authentication"
+      - id: CWE-190
+        note: "length fields vs actual frame size"
+      - id: CWE-125
+        note: "OOB read on resynchronization paths"
+      - id: CWE-787
+        note: "OOB write from frame contents"
+      - id: CWE-400
+        note: "resource DoS: allocations driven by header claims"
+      - id: CWE-862
+        note: "management op reachable without auth"
+      - id: CWE-362
+        note: "per-connection state races"
+
+  archiver:
+    label: "Archivers / file extraction"
+    profile: "kb/stack-profiles.md - 'Archivers / file extraction'"
+    cwe:
+      - id: CWE-22
+        note: "zip-slip: member paths with ../ or absolute names"
+      - id: CWE-59
+        note: "symlinks/hardlinks inside archives followed on extract"
+      - id: CWE-129
+        note: "entry counters/indexes without limit"
+      - id: CWE-400
+        note: "decompression bomb on extraction path"
+      - id: CWE-409
+        note: "highly compressed data handled without ratio limits"
+      - id: CWE-378
+        note: "extracted file permissions too open"
+
+  crypto-user:
+    label: "Crypto-using code (supplementary to any category)"
+    profile: "kb/stack-profiles.md - 'Crypto-using code'"
+    cwe:
+      - id: CWE-330
+        note: "nonce/seed from attacker-observable or reused source"
+      - id: CWE-327
+        note: "broken or home-made scheme in the protocol link-up"
+      - id: CWE-329
+        note: "IV reuse / fixed IV in the protocol"
+      - id: CWE-208
+        note: "secret comparison without constant-time"
+      - id: CWE-312
+        note: "secrets/keys in logs or stored cleartext"
+      - id: CWE-347
+        note: "signature/token verification not binding the algorithm"
+
+  lang-python:
+    label: "Python idioms"
+    profile: "kb/stack-profiles.md - 'Managed languages: Python'"
+    playbook: "kb/stacks/python.md"
+    cwe:
+      - id: CWE-502
+        note: "pickle/marshal/shelve on outside data"
+      - id: CWE-78
+        note: "shell=True, os.system, hand-rolled escaping"
+      - id: CWE-95
+        note: "eval/exec on configs and data"
+      - id: CWE-22
+        note: "os.path.join absolute-argument discard; open on user path"
+      - id: CWE-1336
+        note: "Jinja2 SSTI"
+      - id: CWE-1333
+        note: "ReDoS at attacker-length input"
+      - id: CWE-611
+        note: "XXE via lxml/ElementTree without defusedxml"
+      - id: CWE-400
+        note: "PIL decompression bomb, unbounded resource loops"
+
+  lang-php:
+    label: "PHP idioms"
+    profile: "kb/stack-profiles.md - 'Managed languages: PHP'"
+    playbook: "kb/stacks/php.md"
+    cwe:
+      - id: CWE-502
+        note: "unserialize on user data; phar:// metadata trigger"
+      - id: CWE-98
+        note: "include/require with user-controlled segment; php://filter"
+      - id: CWE-89
+        note: "SQLi via concatenation; $wpdb->query idiom"
+      - id: CWE-78
+        note: "system/exec family; escapeshellarg on last arg only"
+      - id: CWE-434
+        note: "upload blacklists, double extension, content-type trust"
+      - id: CWE-384
+        note: "session fixation"
+      - id: CWE-862
+        note: "WP AJAX/REST handlers without current_user_can"
+
+  lang-js-node:
+    label: "JavaScript / Node idioms"
+    profile: "kb/stack-profiles.md - 'Managed languages: JS / Node'"
+    playbook: "kb/stacks/node.md"
+    cwe:
+      - id: CWE-1321
+        note: "prototype pollution: merge/extend of user JSON -> sinks"
+      - id: CWE-78
+        note: "exec with string (sh -c) instead of spawn argv"
+      - id: CWE-22
+        note: "path.join does not normalize ../; res.sendFile escape"
+      - id: CWE-1336
+        note: "SSTI in EJS/Eta/nunjucks render options"
+      - id: CWE-347
+        note: "JWT alg:none / unverified header"
+      - id: CWE-1333
+        note: "ReDoS in vulnerable regexes"
+      - id: CWE-502
+        note: "node-serialize IIFE payloads"
+      - id: CWE-943
+        note: "operator injection in ORM/NoSQL queries ($where, $ne, $like)"
+
+  lang-java:
+    label: "Java idioms"
+    profile: "kb/stack-profiles.md - 'Managed languages: Java'"
+    playbook: "kb/stacks/java.md"
+    cwe:
+      - id: CWE-502
+        note: "ObjectInputStream/XStream/Jackson default typing on outside data"
+      - id: CWE-95
+        note: "expression/script engines on user data; sandbox escapes"
+      - id: CWE-564
+        note: "HQL injection: concatenated queries, unbound identifiers"
+      - id: CWE-611
+        note: "XXE in import/parse paths"
+      - id: CWE-918
+        note: "SSRF via URLConnection/HTTP clients"
+      - id: CWE-22
+        note: "zip-slip in archive import"
+      - id: CWE-285
+        note: "monolith permission model: last-editor vs executing principal"
+
+  lang-go:
+    label: "Go idioms"
+    playbook: "kb/stacks/go.md"
+    cwe:
+      - id: CWE-190
+        note: "silent integer wrap in size arithmetic"
+      - id: CWE-78
+        note: "sh -c via bash -c, command assembly from inputs"
+      - id: CWE-22
+        note: "path/filepath joins not normalizing ../"
+      - id: CWE-409
+        note: "archive/zip extraction without member/limit checks"
+      - id: CWE-611
+        note: "encoding/xml entity handling"
+
+  lang-c-cpp:
+    label: "C/C++ generic (when no narrower category fits)"
+    playbook: "kb/stacks/c.md"
+    cwe:
+      - id: CWE-125
+        note: "OOB read"
+      - id: CWE-787
+        note: "OOB write"
+      - id: CWE-416
+        note: "use-after-free"
+      - id: CWE-415
+        note: "double free"
+      - id: CWE-190
+        note: "integer overflow/signedness"
+      - id: CWE-362
+        note: "races: which locks actually protect"
+      - id: CWE-476
+        note: "NULL deref on error paths"

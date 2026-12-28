@@ -9,8 +9,8 @@ Design docs: `ARCHITECTURE.md` (v0.3). Authority chain on divergence: `kb/pipeli
 | --- | --- |
 | `.opencode/agents/` | stage subagent contracts: intake, scout, analyst, consolidator, triage, exploitdev, critic, patcher, fixverify |
 | `.opencode/commands/` | orchestrator entry points: `/hunt`, `/status`, `/critic`, `/report`, `/patch`, `/validate`, `/intake`, `/scout`, `/exploit` |
-| `kb/` | pipeline contract (authority), stack profiles, craft playbook, product classification (`kb/product-categories.md`), report template |
-| `scripts/` | orchestrator tooling: tool lane (`tool_prepass.py`), consolidation (`consolidate_tools.py`), CVSS calculator (`cvss_calc.py`), target history (`fetch-history.py`, `osv_bulk.py`), report lint, lane installer |
+| `kb/` | pipeline contract (authority), stack profiles, craft playbook, CWE class map (`kb/cwe-matrix.yaml`), product classification (`kb/product-categories.md`), report template |
+| `scripts/` | orchestrator tooling: tool lane (`tool_prepass.py`), consolidation (`consolidate_tools.py`), CVSS calculator (`cvss_calc.py`), target history (`fetch-history.py`, `osv_bulk.py`), CWE class-map render (`render_cwe_matrix.py`), report lint, lane installer |
 | `lab/` | Docker sandbox rigs per target stack + `sandbox.sh` (network off) |
 | `*.md` (root) | design docs (English): architecture |
 
