@@ -43,9 +43,15 @@ docker)
       IMAGE="${1:?target image required: sandbox.sh up <run> <image>}"; shift || true
       docker rm -f "$NAME" >/dev/null 2>&1 || true
       NETFLAG="--network none"; [ "$NET" != "none" ] && NETFLAG="--network $NET"
+      # Memory guard (2026-12-29 incident): 12+ unconstrained GeoServer containers
+      # overcommitted the host and wedged all of userspace. Every sandbox instance
+      # is capped at creation; raise per stand via the env (heavyweight targets:
+      # CVE_SANDBOX_MEM=2g, one stand at a time). The docker.service slice carries
+      # a hard total cap (MemoryMax) as the second layer.
+      MEM="${CVE_SANDBOX_MEM:-1g}"; MEMSWAP="${CVE_SANDBOX_MEMSWAP:-2g}"; CPUS="${CVE_SANDBOX_CPUS:-2}"
       # shellcheck disable=SC2086
-      docker run -d --name "$NAME" $NETFLAG --read-only=false "$IMAGE" sleep infinity >/dev/null
-      echo "up: $NAME ($IMAGE, net=$NET)" ;;
+      docker run -d --name "$NAME" $NETFLAG --memory "$MEM" --memory-swap "$MEMSWAP" --cpus "$CPUS" --read-only=false "$IMAGE" sleep infinity >/dev/null
+      echo "up: $NAME ($IMAGE, net=$NET, mem=$MEM, cpus=$CPUS)" ;;
     exec)
       USER="${CVE_SANDBOX_USER:-nobody}"
       UFLAG=""; [ "$USER" != "root" ] && UFLAG="-u $USER"
