@@ -43,6 +43,7 @@ the status line records it either way.
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -50,6 +51,7 @@ import time
 from pathlib import Path
 
 TIMEOUT = 300
+SAST_IMAGE = "cvehunt-static:latest"
 
 
 def which(tool):
@@ -70,6 +72,26 @@ def run(cmd, cwd):
     return proc, round(time.time() - start, 1)
 
 
+def sast_invocation(tool, target, args):
+    """Locate a SAST tool: host binary first, else the SAST image (network none).
+
+    Container path mounts the target at /src and exposes only stdout; untrusted
+    tool configs (eslint.config.js, *.neon extensions) then execute inside the
+    sandbox instead of on the host (contract §8). Returns (argv, in_container);
+    argv is None when neither the host binary nor docker is available.
+    """
+    binary = which(tool)
+    if binary:
+        return [binary] + args, False
+    if not which("docker"):
+        return None, False
+    inner = " ".join(shlex.quote(a) for a in [tool] + args)
+    argv = ["docker", "run", "--rm", "--network", "none",
+            "-v", f"{target.resolve()}:/src", "-w", "/src",
+            SAST_IMAGE, "sh", "-c", inner]
+    return argv, True
+
+
 def status_line(out, tool, stack, status, findings, seconds, cmd, notes=""):
     out.append(json.dumps({
         "tool": tool, "stack": stack, "status": status, "findings": findings,
@@ -81,13 +103,14 @@ def prepass_python(target, run_dir, out):
     if not any((target / m).exists() for m in ("pyproject.toml", "setup.py", "setup.cfg", "requirements.txt")):
         return
     tool, stack = "ruff", "python"
-    binary = which(tool)
-    if not binary:
+    argv, in_container = sast_invocation(tool, target,
+                                         ["check", ".", "--output-format", "json", "--no-cache"])
+    if argv is None:
         status_line(out, tool, stack, "not-installed", 0, 0, "",
-                    "install ruff or run inside the lab container")
+                    "install ruff (host) or docker + the cvehunt-static image")
         return
     report = run_dir / "tools" / "ruff-report.json"
-    cmd = [binary, "check", ".", "--output-format", "json", "--no-cache"]
+    cmd = argv
     try:
         proc, secs = run(cmd, target)
         report.write_text(proc.stdout or "[]")
@@ -144,13 +167,13 @@ def prepass_js(target, run_dir, out):
     if not (target / "package.json").exists():
         return
     tool, stack = "eslint", "javascript"
-    binary = which(tool)
-    if not binary:
+    argv, in_container = sast_invocation(tool, target, [".", "--format", "json"])
+    if argv is None:
         status_line(out, tool, stack, "not-installed", 0, 0, "",
-                    "install eslint (project devDependencies) or run inside the lab container")
+                    "install eslint (host / project devDependencies) or docker + the cvehunt-static image")
         return
     report = run_dir / "tools" / "eslint-report.json"
-    cmd = [binary, ".", "--format", "json"]
+    cmd = argv
     try:
         proc, secs = run(cmd, target)
         findings = -1
@@ -167,8 +190,10 @@ def prepass_js(target, run_dir, out):
         status_line(out, tool, stack, "ran" if parsed else "failed",
                     findings, secs, cmd,
                     f"rc={proc.returncode} (1 = errors found); "
-                    + ("caution: executes the target's eslint config on the host — "
-                       "for untrusted checkouts run inside the sandbox (contract §8); "
+                    + (("executed inside the cvehunt-static sandbox (network none); "
+                        if in_container else
+                        "caution: executes the target's eslint config on the host — "
+                        "for untrusted checkouts run inside the sandbox (contract §8); ")
                        + (proc.stderr or ""))[-500:])
     except subprocess.TimeoutExpired:
         status_line(out, tool, stack, "failed", -1, TIMEOUT, cmd, "timeout")
@@ -178,17 +203,17 @@ def prepass_php(target, run_dir, out):
     if not (target / "composer.json").exists():
         return
     tool, stack = "phpstan", "php"
-    binary = which(tool)
-    if not binary:
+    args = ["analyse", "--no-progress", "--output-format=json", "--memory-limit=1G"]
+    if not any((target / f).exists() for f in ("phpstan.neon", "phpstan.neon.dist")):
+        args += ["--level=2"]
+    args += ["."]
+    argv, in_container = sast_invocation(tool, target, args)
+    if argv is None:
         status_line(out, tool, stack, "not-installed", 0, 0, "",
-                    "install phpstan (vendor/bin/phpstan via composer) or run inside the lab container")
+                    "install phpstan (host, vendor/bin/phpstan via composer) or docker + the cvehunt-static image")
         return
     report = run_dir / "tools" / "phpstan-report.json"
-    # project config (phpstan.neon) when present, otherwise a conservative default level
-    cmd = [binary, "analyse", "--no-progress", "--output-format=json"]
-    if not any((target / f).exists() for f in ("phpstan.neon", "phpstan.neon.dist")):
-        cmd += ["--level=2"]
-    cmd += ["."]
+    cmd = argv
     try:
         proc, secs = run(cmd, target)
         report.write_text(proc.stdout or "{}")
@@ -200,8 +225,10 @@ def prepass_php(target, run_dir, out):
         status_line(out, tool, stack, "ran" if parsed else "failed",
                     findings, secs, cmd,
                     f"rc={proc.returncode} (1 = errors found); "
-                    + ("caution: loads the target's phpstan/.neon extensions on the host — "
-                       "for untrusted checkouts run inside the sandbox (contract §8); "
+                    + (("executed inside the cvehunt-static sandbox (network none); "
+                        if in_container else
+                        "caution: loads the target's phpstan/.neon extensions on the host — "
+                        "for untrusted checkouts run inside the sandbox (contract §8); ")
                        + (proc.stderr or ""))[-500:])
     except subprocess.TimeoutExpired:
         status_line(out, tool, stack, "failed", -1, TIMEOUT, cmd, "timeout")
@@ -211,14 +238,19 @@ def prepass_java(target, run_dir, out):
     if not any((target / m).exists() for m in ("pom.xml", "build.gradle", "build.gradle.kts")):
         return
     tool, stack = "pmd", "java"
+    args = ["check", "-d", ".", "-f", "json",
+            "-R", "category/java/errorprone.xml", "--no-progress", "--no-fail-on-violation"]
     binary = which(tool) or which("pmd7")
-    if not binary:
+    if binary:
+        argv, in_container = [binary] + args, False
+    else:
+        argv, in_container = sast_invocation(tool, target, args)
+    if argv is None:
         status_line(out, tool, stack, "not-installed", 0, 0, "",
-                    "install pmd (PMD 7 CLI) or run inside the lab container")
+                    "install pmd (PMD 7 CLI, host) or docker + the cvehunt-static image")
         return
     report = run_dir / "tools" / "pmd-report.json"
-    cmd = [binary, "check", "-d", ".", "-f", "json",
-           "-R", "category/java/errorprone.xml", "--no-progress", "--no-fail-on-violation"]
+    cmd = argv
     try:
         proc, secs = run(cmd, target)
         report.write_text(proc.stdout or "{}")
