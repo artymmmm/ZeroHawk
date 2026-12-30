@@ -1,11 +1,15 @@
-# Disclosure report template (v2.1, 2026-12-18)
+# Disclosure report template (v2.2, 2026-12-30)
+
+v2.2: Scoring default flips to CVSS 4.0 (user decision); 3.1 only when the
+vendor's policy or thread requires it. Thresholds stay numeric (bar >=6.0)
+on the body's convention; existing lanes keep their recorded convention.
 
 v2.1: Severity section = vector + `scripts/cvss_calc.py`-computed base (hand-math
 breakdowns dropped per user decision; verify with `--verify` before send).
-The vector is CVSS 3.1 or 4.0 per the vendor's own scoring; the tool
-auto-detects the prefix (for 4.0 it prints base + severity). For v4 targets
-follow the vendor's PR convention (e.g. GLPI: unauth PR:N, simplified
-interface/Self-Service PR:L, standard interface PR:H).
+The vector is CVSS 4.0 by default; 3.1 only when the vendor's own scoring or
+policy requires it; the tool auto-detects the prefix (for 4.0 it prints base
++ severity). When the vendor has a v4 PR convention, follow it (e.g. GLPI:
+unauth PR:N, simplified interface/Self-Service PR:L, standard interface PR:H).
 
 Replaces the earlier envelope+card layout. The unit of disclosure is one GitHub
 private security advisory per finding (GitHub is a CNA: the maintainer publishes the
@@ -50,9 +54,9 @@ Body heading map:
 Each fact appears exactly once. Every score is stated as the vector plus the base
 score computed by `scripts/cvss_calc.py` (spec-correct, round up to one decimal): no
 hand-multiplied breakdowns in the body; the maintainer re-derives with their own
-calculator if they wish. Vector prefix follows the vendor's scoring: `CVSS:3.1/...`
-or `CVSS:4.0/...` (the tool auto-detects; for v4 use the vendor's PR convention
-from the run kb.md). The AI-assistance disclosure block stays verbatim in every report.
+calculator if they wish. Vector prefix follows the contract default `CVSS:4.0/...`
+or `CVSS:3.1/...` when the vendor requires it (the tool auto-detects; for v4 use
+the vendor's PR convention from the run kb.md when one exists). The AI-assistance disclosure block stays verbatim in every report.
 
 ## 2. Attachments: none by default
 

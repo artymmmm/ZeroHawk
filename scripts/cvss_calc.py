@@ -13,9 +13,10 @@ Usage:
 
 Contract notes (kb/pipeline-contract.md): bodies SHOW the vector and the
 tool-computed base; this tool is the verification layer — the desk never
-re-derives by hand alone. v4 runs (GLPI: vendor scores CVSS v4 with its own
-PR convention — unauth PR:N, simplified-interface PR:L, standard-interface
-PR:H) use the same verify gate.
+re-derives by hand alone. Scoring default = CVSS 4.0 (2026-12-30 contract
+change: bare vectors parse as 4.0; 3.1 only when the vendor requires it).
+Vendor v4 PR conventions (GLPI: unauth PR:N, simplified-interface PR:L,
+standard-interface PR:H) use the same verify gate.
 """
 import sys
 
@@ -26,8 +27,11 @@ except ImportError:
 
 
 def parse(vector: str):
-    v = vector if vector.startswith("CVSS:") else "CVSS:3.1/" + vector.lstrip("/")
-    return CVSS4(v) if v.startswith("CVSS:4") else CVSS3(v)
+    v = vector if vector.startswith("CVSS:") else "CVSS:4.0/" + vector.lstrip("/")
+    try:
+        return CVSS4(v) if v.startswith("CVSS:4") else CVSS3(v)
+    except Exception as e:
+        sys.exit(f"invalid vector for default convention CVSS 4.0 ({e}); write the full prefix, e.g. CVSS:3.1/... or CVSS:4.0/...")
 
 
 def main(argv):
