@@ -203,7 +203,7 @@ def prepass_php(target, run_dir, out):
     if not (target / "composer.json").exists():
         return
     tool, stack = "phpstan", "php"
-    args = ["analyse", "--no-progress", "--output-format=json", "--memory-limit=1G"]
+    args = ["analyse", "--no-progress", "--error-format=json", "--memory-limit=1G"]
     if not any((target / f).exists() for f in ("phpstan.neon", "phpstan.neon.dist")):
         args += ["--level=2"]
     args += ["."]
