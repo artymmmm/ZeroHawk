@@ -121,9 +121,9 @@ build):
 Sandbox: build from the pinned tag with the project's own build system
 (autotools/cmake/meson). Default build: ASAN+UBSAN, `-O1 -g
 -fno-omit-frame-pointer`; MSAN for uninitialized-read claims; TSAN for race
-claims; a 32-bit build when the word-size divergence matters. Note:
-`gcc:latest` lacks autoconf-archive/gettext; autotools targets build in
-`cvehunt-toolbox` (`lab/Dockerfile`). Run PoCs as `nobody`; network stays
+claims; a 32-bit build when the word-size divergence matters. Autotools
+targets build in `cvehunt-toolbox` (`lab/Dockerfile`). Run PoCs as `nobody`;
+network stays
 `CVE_SANDBOX_NET=none` unless the target is a network daemon (then a
 loopback listener proves server-side reach).
 

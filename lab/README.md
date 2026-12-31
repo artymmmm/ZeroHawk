@@ -23,7 +23,7 @@ lab/sandbox.sh reset <run>               # reset to a clean snapshot
 
 ## Backends
 
-- `docker` (default, `CVE_SANDBOX=docker`), for userspace targets: CLIs, libraries, web applications in a container. `up` takes the target image: `lab/sandbox.sh up <run> <image>`. Nuance from a run: `gcc:latest` lacks autoconf-archive/gettext; for autotools targets either tolerate targeted configure.ac edits or build `cvehunt-toolbox` (see `lab/Dockerfile`): cppcheck, clang-tidy, semgrep, valgrind, gdb, AFL++, pwntools + full autotools; `docker build -t cvehunt-toolbox lab/` once, then `sandbox.sh up <run> cvehunt-toolbox`.
+- `docker` (default, `CVE_SANDBOX=docker`), for userspace targets: CLIs, libraries, web applications in a container. `up` takes the target image: `lab/sandbox.sh up <run> <image>`. For autotools targets use `cvehunt-toolbox` (see `lab/Dockerfile`): cppcheck, clang-tidy, semgrep, valgrind, gdb, AFL++, pwntools + full autotools; `docker build -t cvehunt-toolbox lab/` once, then `sandbox.sh up <run> cvehunt-toolbox`.
 - `vm` (stub), for kernel targets and desktop OSes: a VM with KASAN (Lima/QEMU/UTM), a clean-state snapshot, reset by restoring the snapshot. For LPE criteria the mitigations (SMEP/SMAP/KASLR) must be enabled, as in the stock OS.
 - `manual`: a stand the agent cannot bring up itself (remote server, organization staging). Then a human performs `up`/`reset`, and the orchestrator operator gives the agent `exec`/`console`. The authorized scope of work is taken from `target.json`.
 
